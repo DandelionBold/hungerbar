@@ -1,18 +1,11 @@
-// .git discovery and HEAD, read straight from disk with no process (SPEC §9).
+// .git discovery and HEAD, read straight from disk with no process (SPEC §9). HEAD's text is read by src/core/git.ts
+// headOf (pure, the desktop mod runs it too).
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { headOf, type Repo } from '../core/git.ts';
 import { statSafe } from '../store.ts';
 
-export interface Repo {
-  root: string;
-  gitDir: string;
-  commonDir: string;
-  /** The trimmed HEAD text, used to tell when the diff cache is out of date. */
-  head: string;
-  /** What to show: the branch, another ref without "refs/", or a 7-character sha. */
-  branch: string;
-  detached: boolean;
-}
+export type { Repo } from '../core/git.ts';
 
 const norm = (p: string): string => resolve(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 
@@ -57,17 +50,10 @@ export function findRepo(start: string, ceilings: string[] = [], stopAfter: stri
 function readHead(root: string, gitDir: string): Repo | null {
   const raw = readText(join(gitDir, 'HEAD'));
   if (raw === null) return null;
-  const head = raw.trim();
   const common = readText(join(gitDir, 'commondir'));
   const commonDir = common ? resolve(gitDir, common.trim()) : gitDir;
-  let branch: string, detached = false;
-  const ref = /^ref:\s*(\S+)$/.exec(head);
-  if (ref && ref[1]) branch = ref[1].startsWith('refs/heads/') ? ref[1].slice(11) : ref[1].replace(/^refs\//, '');
-  else if (/^[0-9a-f]{40}([0-9a-f]{24})?$/i.test(head)) {
-    branch = head.slice(0, 7);
-    detached = true;
-  } else return null;
-  return { root, gitDir, commonDir, head, branch, detached };
+  const h = headOf(raw);
+  return h ? { root, gitDir, commonDir, ...h } : null;
 }
 
 /** A branch with no commits yet: its ref is in neither refs/heads nor packed-refs. */
