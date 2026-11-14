@@ -16,7 +16,7 @@
 // The layer reads only what the engine drew: line 1 is the fourth line from the bottom (the boss bar, when drawn, sits
 // above it), and the flock is drawn only where all its cells and the cell before them are empty sky (unstyled spaces, or
 // past the line's end, which it pads with spaces); anything else there and the sky is left as it is.
-import type { Config } from '../config.ts';
+import type { Config } from '../core/config.ts';
 import { merge, S, splitAt, W, type Span } from './spans.ts';
 
 /** The bees' yellow and brown stripes, their wing, the hive's ink and wood. */
