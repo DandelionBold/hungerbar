@@ -31,9 +31,18 @@ export const LONG = { turns: 100, secs: 4 * 3600, compactions: 2, ctxPct: 70 } a
 /** What the signs are read from: the engine's counts and context %, and how long the session has run (null: unknown). */
 export interface Session { turns: number; compactions: number; ctxPct: number; secs: number | null }
 
+/** A sign of a long session. */
+export type Sign = 'turns' | 'secs' | 'compactions' | 'ctxPct';
+/** Which of the four signs of a long session hold, in this order. */
+export function signList(s: Session): Sign[] {
+  const held: Array<[Sign, boolean]> = [['turns', s.turns >= LONG.turns], ['secs', s.secs !== null && s.secs >= LONG.secs], ['compactions', s.compactions >= LONG.compactions],
+    ['ctxPct', s.ctxPct >= LONG.ctxPct]];
+  return held.filter(([, on]) => on).map(([k]) => k);
+}
+
 /** How many of the four signs of a long session hold, 0-4. */
 export function signs(s: Session): number {
-  return [s.turns >= LONG.turns, s.secs !== null && s.secs >= LONG.secs, s.compactions >= LONG.compactions, s.ctxPct >= LONG.ctxPct].filter(Boolean).length;
+  return signList(s).length;
 }
 
 /** The phantoms for `n` signs, each as [first column, its cells]. */

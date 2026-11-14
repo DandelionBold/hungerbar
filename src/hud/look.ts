@@ -6,7 +6,8 @@
 // pickaxe's tiers (tiers.ts, 1.1.0), the hotbar's frame
 // (frame.ts, 0.5.1), the centring (align.ts, 0.6.0), the writer), and the writer that turns the HUD's spans into the
 // bytes Claude Code shows.
-// render.ts answers a throw from the HUD path with classic and the stack on stderr.
+// render.ts answers a throw from the HUD path with classic and the stack on stderr. Everything but the gate and the
+// writer is draw.ts (pure), which the desktop mod's model (src/desktop/model.ts) runs too.
 // The writer is test/hud/sgr-oracle.ts's encoding: each span gets 1 (bold, when the span is bold and cfg.bold), then fg
 // (38;2;R;G;B, or 38;5;n at 256 colours), then bg (48;2 or 48;5); a styled span is ESC[…m + text + ESC[0m and a span with
 // no params is its bare text, so every styled line ends in ESC[0m and trimming a line never drops its last background
@@ -15,25 +16,22 @@ import { bgParams, fgParams, type Depth } from '../color.ts';
 import type { Config } from '../config.ts';
 import { flag, type Env } from '../env.ts';
 import { budget } from '../layout.ts';
-import { str, type Payload } from '../payload.ts';
+import type { Payload } from '../payload.ts';
 import type { Sources, State } from '../state.ts';
-import { adapt, type HudState } from './adapter.ts';
-import { hudOffset, shiftHud } from './align.ts';
-import { renderHud } from './fable.ts';
-import { frameHud } from './frame.ts';
-import { gitHud, gitMarks, type GitMarks } from './gitstate.ts';
-import { fromState } from './input.ts';
-import { signs } from './phantoms.ts';
-import { away, playerHud, sessionSecs, type PlayerMarks } from './player.ts';
-import { prBadge } from './prci.ts';
+import type { HudState } from './adapter.ts';
+import type { AgentMarks } from './agents.ts';
+import { shiftHud } from './align.ts';
+import { drawHud } from './draw.ts';
+import type { GitMarks } from './gitstate.ts';
+import type { PlayerMarks } from './player.ts';
 import type { Span } from './spans.ts';
-import { offhandHud, offhandMarks, type OffhandMarks } from './offhand.ts';
-import { NO_TOTEM, shownNow, totemHud, totemMarks, type TotemMarks } from './totem.ts';
-import { held } from '../totems.ts';
-import { agentMarks, agentsHud, NO_AGENTS, type AgentMarks } from './agents.ts';
-import { tierMarks, tiersHud, type TierMarks } from './tiers.ts';
-import { heartsHud, vitalMarks, type VitalMarks } from './vitals.ts';
+import type { OffhandMarks } from './offhand.ts';
+import type { TotemMarks } from './totem.ts';
+import type { TierMarks } from './tiers.ts';
+import type { VitalMarks } from './vitals.ts';
 import type { PrInfo } from '../pr/gh.ts';
+
+export { playerMarks } from './draw.ts';
 
 /** The depths the HUD draws at: its wells, notches and lost hearts are colour only. */
 export type HudDepth = 'truecolor' | '256';
@@ -90,23 +88,6 @@ export interface HudRender {
 }
 
 /**
- * What the player's layers draw this render (SPEC §0.9, 0.7.0). Each part is read only when its option draws it: the
- * names (hud.user) and the elevation check (hud.op) from the sources' WhoSource (none: nothing), the last message's time
- * and whether a tool call is running (hud.bed) from stdin's prompt cache and the transcript's summary, the signs
- * (hud.phantoms) from the engine's input and the session's age (stdin's cost.total_duration_ms, else the history's
- * sessionStart).
- */
-export function playerMarks(st: State, p: Payload, sources: Sources, cfg: Config, input: HudState): PlayerMarks {
-  const h = cfg.hud, w = sources.who;
-  const user = w && h.user !== 'off' ? w.user() || null : null;
-  const host = w && user && h.user === 'user@host' ? w.host() || null : null;
-  const op = w && h.op !== 'off' && w.elevated() ? h.op : null;
-  const bed = h.bed === 'on' && away(st.now, p, sources.transcript());
-  const phantoms = h.phantoms === 'on' ? signs({ turns: input.turns, compactions: input.compactions, ctxPct: input.ctxPct, secs: sessionSecs(p, st.now, input.hist) }) : 0;
-  return { who: { user, host, op }, bed, phantoms };
-}
-
-/**
  * The HUD path of one render (plan §2). The history step is handed the port's own reading of this state (fromState's
  * branch, add and rem), so the history file keys on the same branch text the engine draws; its write, when anything
  * changed, waits on the render's `after` list until the line is out. The git state and the PR's badge (0.7.0) are drawn
@@ -120,24 +101,14 @@ export function playerMarks(st: State, p: Payload, sources: Sources, cfg: Config
  * pickaxe's tiers (1.1.0) on the hotbar line, from hud.pickaxe and the port's reading of the model, and the frame on the
  * result, which takes the offhand's side colour for its edges; with hud.align center every framed line then moves right
  * by one offset, from `budget` (the gate's, null when the width is unknown) and the widest line. With left nothing is
- * measured and the framed lines are encoded as they are.
+ * measured and the framed lines are encoded as they are. All but the writer is draw.ts drawHud (pure: the desktop mod's
+ * model runs it too).
  */
 export function renderHudLook(st: State, p: Payload, sources: Sources, cfg: Config, depth: HudDepth, budget: number | null): HudRender {
-  const input = adapt(st, p, sources.counts());
-  const sit = fromState(input), g = sit.git;
-  const full: HudState = { ...input, hist: sources.history(st.git.repo, g ? g.branch : null, g ? g.add : 0, g ? g.rem : 0) };
-  const git = gitMarks(st.git, str(p.worktree?.branch) !== null);
-  const pr = g && sources.pr ? sources.pr(st.git.repo) : null;
-  const player = playerMarks(st, p, sources, cfg, full), vitals = vitalMarks(st, cfg.hud, sit);
-  const offhand = offhandMarks(st, sit);
-  const h = held(sources.totems ? sources.totems() : cfg.totems, st.now), holding = cfg.hud.totem === 'on' && h.count > 0;
-  const pop = holding && sources.shown ? sources.shown(shownNow(st, sit, h.refills)) : 0;
-  const totem = holding ? totemMarks(st.now, cfg.hud, h, sit, pop) : NO_TOTEM;
-  const agents = cfg.hud.agents === 'off' ? NO_AGENTS : agentMarks(st.now, cfg.hud, sources.agents ? sources.agents() : null);
-  const tiers = tierMarks(cfg.hud, sit);
-  const lines = renderHud(full, cfg.hud.fable);
-  const layered = totemHud(offhandHud(heartsHud(playerHud(g ? gitHud(lines, git, g.branch, prBadge(pr)) : lines, player, sit.cwd), vitals), offhand), totem, offhand, sit);
-  const framed = frameHud(tiersHud(agentsHud(layered, agents), tiers, sit.model));
-  const offset = hudOffset(cfg.hud.align, budget, framed);
-  return { text: encode(offset ? shiftHud(framed, offset) : framed, depth, cfg), input: full, git, pr, player, vitals, offhand, totem, agents, tiers, lines, framed, offset };
+  const d = drawHud(st, p, sources, cfg, budget);
+  const { framed, offset } = d;
+  return {
+    text: encode(offset ? shiftHud(framed, offset) : framed, depth, cfg), input: d.input, git: d.git, pr: d.pr, player: d.player, vitals: d.vitals, offhand: d.offhand,
+    totem: d.totem, agents: d.agents, tiers: d.tiers, lines: d.lines, framed, offset,
+  };
 }

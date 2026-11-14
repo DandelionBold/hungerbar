@@ -7,7 +7,7 @@
 //     checks: ready to merge);
 //   - merged: `#123` bold and ` merged` in purple; closed: `#123 closed` in dark grey;
 //   - no PR (or the option off, or no answer yet): nothing, so the line is the git state's alone.
-import type { PrInfo } from '../pr/gh.ts';
+import type { PrInfo } from '../core/pr.ts';
 import { GOLD, GREEN, PURPLE, RED, YELLOW } from './gitstate.ts';
 import { DGREY, GREY, WHITE } from './mix.ts';
 import { S, type Span } from './spans.ts';

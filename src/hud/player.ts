@@ -3,8 +3,8 @@
 // after the engine that draws only in its own cells, so they apply in any order; the HUD path runs them after the git
 // state and before the frame. This module also reads, from the payload and the transcript's summary, what they need:
 // when the last message was written, whether a tool call is still running, and how long the session has run.
-import { num, obj, str, type Payload } from '../payload.ts';
-import type { TxSummary } from '../transcript.ts';
+import { num, obj, str, type Payload } from '../core/payload.ts';
+import type { TxSummary } from '../core/transcript.ts';
 import { bedHud, idle } from './bed.ts';
 import type { Hist } from './input.ts';
 import { phantomHud } from './phantoms.ts';

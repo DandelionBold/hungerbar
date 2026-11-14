@@ -25,7 +25,7 @@ import { hudGate, renderHudLook } from './hud/look.ts';
 import type { Span } from './hud/spans.ts';
 import { renderLines, budget } from './layout.ts';
 import { hungry, resolveLimits, type Limits } from './limits.ts';
-import { num, str, type Payload } from './payload.ts';
+import { num, parsePayload, str, type Payload } from './payload.ts';
 import { githubRemote, onBranch, PR_LOCK_STALE_MS, prFresh, prLockPath, prShown, readPrEntry } from './pr/cache.ts';
 import type { PrInfo } from './pr/gh.ts';
 import { childProcess } from './proc.ts';
@@ -213,17 +213,9 @@ export function renderPayload(raw: string | null, opts: RenderOptions): RenderRe
   const depth = detectDepth(cfg.color, cfg.colorDepth, env);
   const g = forDepth(cfg.icons === 'ascii' ? ASCII : UNICODE, depth !== 'none');
   const noData = (): RenderResult => ({ text: paint(cfg.nbsp && !g.ascii ? NO_DATA.replace(/ /g, ' ') : NO_DATA, { role: 'label' }, depth), spawns: [], model: null, after: [] });
-  // A UTF-8 BOM (PowerShell 5.1 pipes one when $OutputEncoding is UTF-8; Claude Code sends none) is not part of the JSON.
-  if (raw !== null && raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
-  if (raw === null || raw.trim() === '') return noData();
-  let p: Payload;
-  try {
-    const v: unknown = JSON.parse(raw);
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return noData();
-    p = v as Payload;
-  } catch {
-    return noData();
-  }
+  // a UTF-8 BOM, blank text, text that is not JSON and JSON that is not an object are no data (src/core/payload.ts)
+  const p = parsePayload(raw);
+  if (!p) return noData();
   const now = opts.now ?? nowSec(env);
   const spawns: string[][] = [], after: Array<() => void> = [];
   const src = opts.sources ? opts.sources(p, cfg, now, after) : diskSources(p, env, cfg, now, spawns, after);
