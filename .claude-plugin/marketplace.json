@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "hungerbar",
+  "description": "Hungerbar for the Claude desktop app: your usage limits as a Minecraft HUD, with Steve's world behind the chat.",
+  "owner": {
+    "name": "Kamal Nady",
+    "url": "https://github.com/DandelionBold"
+  },
+  "plugins": [
+    {
+      "name": "hungerbar",
+      "source": "./desktop",
+      "description": "Hungerbar for the Claude desktop app: your 5-hour and weekly limits, context, cache and session at a glance in the Code tab",
+      "homepage": "https://github.com/DandelionBold/hungerbar#the-desktop-app",
+      "license": "MIT",
+      "category": "fun"
+    }
+  ]
+}

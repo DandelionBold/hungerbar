@@ -1,0 +1,171 @@
+{
+  "name": "hungerbar",
+  "version": "1.9.0",
+  "description": "Hungerbar for the Claude desktop app: your 5-hour and weekly limits, context, cache and session at a glance in the Code tab",
+  "author": {
+    "name": "Kamal Nady"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "place": {
+      "type": "string",
+      "title": "Where the HUD shows",
+      "description": "band: above the prompt. corner: a small widget in a corner of a wide window. both: the two together.",
+      "options": [
+        "band",
+        "corner",
+        "both"
+      ],
+      "default": "band"
+    },
+    "band": {
+      "type": "string",
+      "title": "Band size",
+      "description": "compact: one short band (the default). full: the taller band with room for the held item name, the news line and toasts.",
+      "options": [
+        "compact",
+        "full"
+      ],
+      "default": "compact"
+    },
+    "size": {
+      "type": "string",
+      "title": "Pixel size",
+      "description": "2 (the default) or 3: how big each game pixel is drawn. auto: 3 when the window is wide.",
+      "options": [
+        "2",
+        "3",
+        "auto"
+      ],
+      "default": "2"
+    },
+    "numbers": {
+      "type": "string",
+      "title": "Numbers",
+      "description": "off: point at a meter to read its figure (Hover and click is on at first), or see /hb status and Debug. on: the figures also show beside the meters.",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "off"
+    },
+    "ground": {
+      "type": "string",
+      "title": "Ground under the HUD",
+      "description": "world: a calm strip of world that follows your 5-hour window. dirt: the dirt of the menus. plain: the HUD alone.",
+      "options": [
+        "world",
+        "dirt",
+        "plain"
+      ],
+      "default": "world"
+    },
+    "skyTime": {
+      "type": "string",
+      "title": "Sky time",
+      "description": "clock (the default): the time on this PC, as outside. session: the 5 hours are one day. Or always noon, sunset or night.",
+      "options": [
+        "clock",
+        "session",
+        "noon",
+        "sunset",
+        "night"
+      ],
+      "default": "clock"
+    },
+    "motion": {
+      "type": "string",
+      "title": "Motion",
+      "description": "lively: as in the game. gentle: half speed. still: nothing moves but the timers.",
+      "options": [
+        "lively",
+        "gentle",
+        "still"
+      ],
+      "default": "lively"
+    },
+    "textureSet": {
+      "type": "string",
+      "title": "Textures",
+      "description": "game: the Minecraft pictures from your own game, kept on this PC (our own drawings until you import them). mine: our own drawings.",
+      "options": [
+        "game",
+        "mine"
+      ],
+      "default": "game"
+    },
+    "colours": {
+      "type": "string",
+      "title": "Colours",
+      "description": "game: the game's colours on dirt-brown panels. grey: the same on neutral grey. app: the app keeps its own colours.",
+      "options": [
+        "game",
+        "grey",
+        "app"
+      ],
+      "default": "grey"
+    },
+    "backdrop": {
+      "type": "string",
+      "title": "Behind the chat",
+      "description": "world: Steve's world across the window. dirt: the menu dirt, with Steve in the band (better in a small window). off: the app's own look.",
+      "options": [
+        "world",
+        "dirt",
+        "off"
+      ],
+      "default": "world"
+    },
+    "veil": {
+      "type": "string",
+      "title": "Veil",
+      "description": "How solid the glass behind the chat is over the backdrop, in %: 50 is the game's chat. At 100 nothing shows through it.",
+      "options": [
+        "0",
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "60",
+        "70",
+        "80",
+        "90",
+        "100"
+      ],
+      "default": "50"
+    },
+    "footer": {
+      "type": "string",
+      "title": "Footer line",
+      "description": "The short line under the prompt: when the session and the week reset (every figure while the HUD is hidden).",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    },
+    "cacheTime": {
+      "type": "string",
+      "title": "Prompt cache time",
+      "description": "How long your prompt cache lasts, in minutes: 5 (the default), or 60 if you turned on the 1-hour cache.",
+      "options": [
+        "5",
+        "60"
+      ],
+      "default": "5"
+    },
+    "staleAfter": {
+      "type": "string",
+      "title": "Stale after",
+      "description": "A reading older than this many minutes is greyed out and shows ~.",
+      "options": [
+        "5",
+        "15",
+        "60"
+      ],
+      "default": "15"
+    }
+  }
+}
