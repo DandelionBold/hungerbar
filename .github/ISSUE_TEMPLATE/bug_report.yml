@@ -37,7 +37,7 @@ body:
     attributes:
       label: Hungerbar version
       description: What `hungerbar --version` prints.
-      placeholder: 1.2.1
+      placeholder: 1.9.0
     validations:
       required: true
   - type: input
