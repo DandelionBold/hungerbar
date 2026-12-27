@@ -9,7 +9,7 @@
 // The layer reads only what the engine drew: it recolours slot 1 only where the hotbar line (the last) has the engine's
 // selected slot there, the mint ▐ at col 16, the pickaxe '⛏ ' in 1.0's ink for this model on the effort's glint, then
 // the bold pink numeral and a space on the same glint, or two blank cells (no effort), and the mint ▌ at col 21.
-import type { Config } from '../config.ts';
+import type { Config } from '../core/config.ts';
 import type { Sit } from './input.ts';
 import { ENCH, F2SEL_L, F2SEL_R, GREY, TIER } from './mix.ts';
 import { family, get } from './py.ts';

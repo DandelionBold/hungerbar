@@ -23,8 +23,8 @@
 // before the bold weekly % and its grey ' ↻ '. Where they are not there, and with nothing to draw, the lines come back
 // as they are. It rebuilds cols 0-35 and keeps everything from col 36 on, but for the weekly's mark: col 62, and the
 // colour of the drumsticks before it and of the % after it.
-import type { Config } from '../config.ts';
-import type { State } from '../state.ts';
+import type { Config } from '../core/config.ts';
+import type { State } from '../core/state.ts';
 import { shade } from './fable.ts';
 import type { Sit } from './input.ts';
 import { DARK, day, DGREY, FOOD, G2, GREY, HEART } from './mix.ts';

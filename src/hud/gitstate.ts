@@ -17,8 +17,8 @@
 //     marks gone the branch has 30 cells, 11 next to the widest badge.
 //   - With nothing known (no status yet, nothing in progress, not detached) and no badge the lines come back as the
 //     engine drew them.
-import { CAP, sanitizeTail } from '../sanitize.ts';
-import type { GitView } from '../state.ts';
+import { CAP, sanitizeTail } from '../core/sanitize.ts';
+import type { GitView } from '../core/state.ts';
 import { GREY, kilo, MAXW, WHITE } from './mix.ts';
 import { merge, S, W, type Span } from './spans.ts';
 import { tailPath, tidy } from './text.ts';

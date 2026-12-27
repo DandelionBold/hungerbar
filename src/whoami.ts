@@ -12,17 +12,11 @@
 import { opendirSync } from 'node:fs';
 import { hostname, userInfo } from 'node:os';
 import { join } from 'node:path';
+import { HOST_CAP, USER_CAP, type WhoSource } from './core/who.ts';
 import type { Env } from './env.ts';
 import { tidy } from './hud/text.ts';
 
-export const USER_CAP = 32, HOST_CAP = 63;
-
-/** Who runs Claude Code, as the HUD's sources hand it: each part read when asked. */
-export interface WhoSource {
-  user(): string;
-  host(): string;
-  elevated(): boolean;
-}
+export { HOST_CAP, USER_CAP, type WhoSource } from './core/who.ts';
 
 /** The user name, cleaned and capped; '' when none can be found. */
 export function userName(env: Env): string {

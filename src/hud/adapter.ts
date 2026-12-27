@@ -9,8 +9,8 @@
 //     fetch, as limits.ts view() reads a passed reset.
 // Last-known limits and the transcript's cache values are drawn without classic's ~: the HUD has no cell for it.
 // `hist` is not set here: the history step needs fromState's reading of this state first (look.ts).
-import { num, type Payload } from '../payload.ts';
-import type { CacheView, Counts, State } from '../state.ts';
+import { num, type Payload } from '../core/payload.ts';
+import type { CacheView, Counts, State } from '../core/state.ts';
 import type { Hist } from './input.ts';
 import { tidy } from './text.ts';
 

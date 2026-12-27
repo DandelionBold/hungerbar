@@ -11,6 +11,7 @@ import { QUARTER, QUARTERS, type GitSit, type Hist, type Sit } from './input.ts'
 import { clamp, divmod, family, get, pad02, pyFixed, pyLen, pyRound, pyStr, rep, rjust } from './py.ts';
 import { merge, pad, rtrim, S, W, withBg, type Span } from './spans.ts';
 import { cut, lite, none, tailPath } from './text.ts';
+import { bubbles, capCount, ctxTokens, ctxWindow, goldCount, weekLow, xpFill } from './rules.ts';
 import { cellWidth } from './wt.ts';
 
 // ---------- shared data rules (hud4.js L200-339) ----------
@@ -74,10 +75,9 @@ export function itemName(sit: Sit, room: number, lores: readonly (readonly Span[
 }
 // hud4.js L319
 export function ctxLabel(sit: Sit): Span[] {
-  const k = sit.ctx_tokens;
-  const tok = k === 0 ? '0' : `${pyStr(Math.floor(k / 1000))}k`;
+  const tok = ctxTokens(sit.ctx_tokens);
   const win = sit.ctx_window;
-  const ws = win >= 1000000 ? `${pyFixed(win / 1e6, 1)}M` : `${pyStr(Math.floor(win / 1000))}k`;
+  const ws = ctxWindow(win);
   if (win < 1000) return [S(tok, pctColour(sit.ctx_pct))];   // no window given (or under 1k): never '/0k'
   return [S(tok, pctColour(sit.ctx_pct)), S('/' + ws, GREY)];
 }
@@ -88,6 +88,7 @@ export const paying = (sit: Sit): boolean => (!none(sit.s5_left) && sit.s5_left 
 // hud4.js L448-449
 export const G2 = 16, B2 = 46;
 export const DIV = S(' ', null, '#5D5D5D');
+
 // hud4.js L451
 export function f2Line1(sit: Sit): Span[] {
   // at least one space before the bubbles at col 42: 'Efficiency' becomes 'Eff', then '(1M context)' shrinks, then the
@@ -99,10 +100,8 @@ export function f2Line1(sit: Sit): Span[] {
   out = pad(out, G2 + 26);                        // bubbles sit over the drumstick columns
   const hit = none(c.hit) ? [] : [S(' · ', DGREY), S(`hit ${pyStr(c.hit)}%`, GREY)];  // unknown: left out
   if (c.warm) {
-    const left = c.ttl_left / (c.ttl / 10);
-    const full = Math.trunc(left), drain = left - full > 1e-9 ? 1 : 0, spent = 10 - full - drain;
+    const { full, drain, spent, mm, ss } = bubbles(c);
     out.push(S(rep('◦ ', spent), '#406580'), S(rep('○ ', drain), '#0094FF'), S(rep('◉ ', full), '#56B8FF'));
-    const [mm, ss] = divmod(c.ttl_left, 60);
     out.push(S(`${pyStr(mm)}m${pad02(ss)}s`, '#56B8FF'), ...hit);
   } else {
     out.push(S(rep('◦ ', 10), '#406580'), S('cold', '#FF5555', null, true), ...hit);
@@ -121,22 +120,22 @@ export function f2Line2(sit: Sit): Span[] {
   const n = none(sit.s5_left) ? 0 : icons10(sit.s5_left);
   const hearts = [S(rep('♥ ', n), HEART), S(rep('♥ ', 10 - n), DARK)];
   const lv = sit.compactions;
-  const lt = lv < 100 ? pyStr(lv) : '99';         // 100 or more shows 99 in yellow, like the counts
+  const { text: lt, capped } = capCount(lv);      // 100 or more shows 99 in yellow, like the counts
   // 6 cells: a space, the box (' 2 ' or ' 12 '), then what is left of the gap
-  let gap = lv ? [S(' '), S(' ', null, '#000000'), S(lt, lv < 100 ? XPG : '#FFFF55', '#000000', true), S(' ', null, '#000000'),
+  let gap = lv ? [S(' '), S(' ', null, '#000000'), S(lt, capped ? '#FFFF55' : XPG, '#000000', true), S(' ', null, '#000000'),
     S(rep(' ', 3 - lt.length))] : [S('      ')];
   gap = pad(gap, 6);
   if (none(sit.wk_left)) return merge(rtrim([...gut, ...hearts, ...gap]));   // no weekly limit given: no food
   const f = icons10(sit.wk_left);
   const food = [S(rep('  ', 10 - f)), S(rep('🍗', f), FOOD)];
-  const tail = [S(' '), S(pyStr(sit.wk_left) + '%', sit.wk_left <= 10 ? '#FF5555' : FOOD, null, true),
+  const tail = [S(' '), S(pyStr(sit.wk_left) + '%', weekLow(sit.wk_left) ? '#FF5555' : FOOD, null, true),
     S(' ↻ ' + twk(sit.wk_reset), GREY)];
   return merge([...gut, ...hearts, ...gap, ...food, ...tail]);
 }
 // hud4.js L496
 export function f2Line3(sit: Sit): Span[] {
   const lab3 = ctxLabel(sit), gut = pad(W(lab3) > G2 - 1 ? lab3.slice(0, 1) : lab3, G2);   // a gap before the bar
-  const fill = pyRound(sit.ctx_pct * B2 / 100);
+  const fill = xpFill(sit.ctx_pct);
   const cells: Span[] = [];
   for (let b = 0; b < B2; b++) {
     const notch = b % 5 === 0;                    // right above every hotbar divider
@@ -153,7 +152,10 @@ export function f2Well(icon: readonly Span[] | null, count: number | null): Span
   if (icon === null) return [S('    ', null, WELL)];
   const out = icon.map((s) => withBg(s, WELL));
   if (none(count) || count <= 1) out.push(S('  ', null, WELL));
-  else out.push(S(rjust(count < 100 ? pyStr(count) : '99', 2), count < 100 ? WHITE : '#FFFF55', WELL, true));
+  else {
+    const c = capCount(count);
+    out.push(S(rjust(c.text, 2), c.capped ? '#FFFF55' : WHITE, WELL, true));
+  }
   return out;
 }
 // hud4.js L520
@@ -175,7 +177,7 @@ export function f2Gutter(sit: Sit): Span[] {
 // hud4.js L536-539: the hotbar's mint selection frame and the wells Day & Night fills
 export const F2SEL_L = S('▐', '#D5E8D0', '#5D5D5D'), F2SEL_R = S('▌', '#D5E8D0', '#5D5D5D');
 export const f2Book = (sit: Sit): Span[] => (sit.turns ? f2Well([S('📖', '#C8A27C')], sit.turns) : f2Well(null, null));
-export const f2Gold = (sit: Sit): Span[] => (sit.cost > 0 ? f2Well([S('▄▄', '#FCEE4B')], Math.max(1, Math.trunc(sit.cost))) : f2Well(null, null));
+export const f2Gold = (sit: Sit): Span[] => (sit.cost > 0 ? f2Well([S('▄▄', '#FCEE4B')], goldCount(sit.cost)) : f2Well(null, null));
 
 // ---------- Your mix (hud4.js L565-886): line 4 with the pick ----------
 // hud4.js L571-574

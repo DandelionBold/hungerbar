@@ -3,3 +3,4 @@ dist/
 *.tgz
 test/.tmp/
 bench/results/
+desktop/.claude-plugin/types/

@@ -46,6 +46,8 @@ To keep a copy of your checkout, run `node dist/hungerbar.mjs mirror <dir>` from
 |---|---|
 | `src/` | The TypeScript source. `esbuild` bundles it into one file, `dist/hungerbar.mjs`, with no runtime dependencies. |
 | `src/hud/` | The Minecraft HUD: a port of the design engine, plus the layers added on top (frame, centring, git state, PR badge, the player's name, the bed, the phantoms, since 1.1.0 the hearts, the emerald, the agents and the pickaxe's tiers, and since 1.2.0 the totem: your limit resets). |
+| `src/core/` | The pure logic, with no Node in it: the payload, the State and the shape of its sources, the limits' rules, the config's defaults and merge, the totems, the steps of the shown-file and the history, and the readers of git's, gh's, the usage API's and the transcript's output. The modules they came from (`src/limits.ts`, `src/config.ts`, `src/git/`, `src/hud/history.ts` and the rest) read and write the files around them and re-export them, so every import path works as before. The desktop mod runs them too. |
+| `src/desktop/` | The desktop mod's model (`model.ts`): every state the HUD draws, as plain JSON, from the same functions the terminal runs. `test/desktop.test.ts` checks that it reaches no Node, that it matches the terminal on every golden case, and that it bundles for esbuild's neutral platform. |
 | `src/cli/` | The commands: `setup`, `look`, `preview`, `doctor`, `icons`, `glyphs`, `totem` (since 1.2.0), and `mirror` (for a checkout only). |
 | `test/` | The tests, the golden files, the fixtures and the pinned reference files. |
 | `bench/` | The timing bench and the kill-storm. |

@@ -25,10 +25,10 @@
 // frame grey's sides, the offhand only where cols 9-14 are exactly what the offhand layer drew for these credits
 // (drawnOffhand), or, with no extra-usage limit, where cols 0-15 are exactly the engine's gutter. Anything else is left
 // as it is. With no totem held, or hud.totem off, nothing is drawn: every byte is 1.1.0's with hud.totem off.
-import type { Config } from '../config.ts';
-import type { ShownNow } from '../shown.ts';
-import type { State } from '../state.ts';
-import type { Refills } from '../totems.ts';
+import type { Config } from '../core/config.ts';
+import type { ShownNow } from '../core/shown.ts';
+import type { State } from '../core/state.ts';
+import type { Refills } from '../core/totems.ts';
 import { scInUse } from './fable.ts';
 import type { Sit } from './input.ts';
 import { DIV, f2Gutter, icons10, WELL, WHITE } from './mix.ts';

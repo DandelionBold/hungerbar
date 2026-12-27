@@ -10,7 +10,7 @@
 //     its first cell, so the grid stays aligned; the own U+2800 lead of the frame row (and of the boss line, SPEC §0.11)
 //     simply grows. Claude Code trims every line, and U+2800 (braille pattern blank) is not whitespace: the lead
 //     survives the trim, 1 cell wide, drawing nothing.
-import type { HudAlign } from '../config.ts';
+import type { HudAlign } from '../core/config.ts';
 import { BLANK } from './frame.ts';
 import { S, W, type Span } from './spans.ts';
 

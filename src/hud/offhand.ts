@@ -13,7 +13,7 @@
 // (src/hud/totem.ts), which moves the emerald this layer drew into slot 5 when the totem takes the offhand.
 // The layer reads only what the engine drew: it draws the offhand only where cols 9-14 are exactly the engine's offhand
 // for these credits (the frame's offhandSide finds it first). Anything else is left as it is.
-import type { State } from '../state.ts';
+import type { State } from '../core/state.ts';
 import { offhandSide } from './frame.ts';
 import type { Sit } from './input.ts';
 import { DIV, f2Well, GREY, paying, WELL, WHITE } from './mix.ts';

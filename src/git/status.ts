@@ -8,84 +8,14 @@
 //   - In progress (readOp): a rebase (rebase-merge/, or rebase-apply/ unless it is `git am`), with its step from
 //     msgnum/end or next/last and the branch it rebases from head-name; else a merge (MERGE_HEAD); else a cherry-pick
 //     (CHERRY_PICK_HEAD). The order is git-prompt.sh's. They live in the per-worktree git dir.
+// The counter, the shapes and the parsers of those files' text are src/core/git.ts (pure, the desktop mod runs them
+// too), re-exported here; this module reads the git dir.
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { opHeadName, opNumber, type GitOp } from '../core/git.ts';
 import { statSafe } from '../store.ts';
 
-/** What `git status --porcelain=v2 --branch` counted; ahead and behind are null with no upstream. */
-export interface GitStatus {
-  changed: number;
-  untracked: number;
-  conflicts: number;
-  ahead: number | null;
-  behind: number | null;
-}
-
-/** The refresher's status command (after `--no-optional-locks -C <root>`, like the diff's). */
-export function statusArgs(root: string): string[] {
-  return ['--no-optional-locks', '-C', root, 'status', '--porcelain=v2', '--branch'];
-}
-
-/** A line is classified by its first characters only; the rest of a long line is never kept. */
-const HEAD = 64;
-
-/** A streaming counter: feed it stdout as it comes, then read the counts with done(). */
-export function statusCounter(): { feed(chunk: string): void; done(): GitStatus } {
-  const st: GitStatus = { changed: 0, untracked: 0, conflicts: 0, ahead: null, behind: null };
-  let line = '';
-  const end = (): void => {
-    const ab = /^# branch\.ab \+(\d+) -(\d+)\r?$/.exec(line);
-    if (ab) {
-      st.ahead = Number(ab[1]);
-      st.behind = Number(ab[2]);
-    } else if (line.startsWith('1 ') || line.startsWith('2 ')) st.changed++;
-    else if (line.startsWith('u ')) st.conflicts++;
-    else if (line.startsWith('? ')) st.untracked++;
-    line = '';
-  };
-  return {
-    feed(chunk: string): void {
-      for (let i = 0; i < chunk.length; ) {
-        const nl = chunk.indexOf('\n', i), stop = nl < 0 ? chunk.length : nl;
-        if (line.length < HEAD) line += chunk.slice(i, Math.min(stop, i + HEAD - line.length));
-        if (nl < 0) return;
-        end();
-        i = nl + 1;
-      }
-    },
-    done(): GitStatus {
-      if (line) end();
-      return { ...st };
-    },
-  };
-}
-
-/** The counts of a whole status output (the tests and the inline `sync` mode). */
-export function parseStatus(out: string): GitStatus {
-  const c = statusCounter();
-  c.feed(out);
-  return c.done();
-}
-
-const count = (v: unknown): boolean => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-
-/** A cache entry's `st` as read back: the counts when every field is sound, else null. */
-export function readStatus(v: unknown): GitStatus | null {
-  if (!v || typeof v !== 'object') return null;
-  const o = v as Record<string, unknown>;
-  const ab = (x: unknown): boolean => x === null || count(x);
-  if (!count(o.changed) || !count(o.untracked) || !count(o.conflicts) || !ab(o.ahead) || !ab(o.behind)) return null;
-  return { changed: o.changed as number, untracked: o.untracked as number, conflicts: o.conflicts as number, ahead: o.ahead as number | null, behind: o.behind as number | null };
-}
-
-/** What git is in the middle of: a rebase (step of total, when its files say), a merge or a cherry-pick. */
-export interface GitOp {
-  kind: 'rebase' | 'merge' | 'pick';
-  step: number | null;
-  total: number | null;
-  /** The branch a rebase works on (rebase's head-name, without refs/heads/), null when it is a detached HEAD or unknown. */
-  head: string | null;
-}
+export { parseStatus, readStatus, statusArgs, statusCounter, type GitOp, type GitStatus } from '../core/git.ts';
 
 function text(p: string): string | null {
   try {
@@ -99,15 +29,9 @@ function text(p: string): string | null {
 const isDir = (p: string): boolean => statSafe(p)?.isDirectory() ?? false;
 const isFile = (p: string): boolean => statSafe(p)?.isFile() ?? false;
 /** A whole number written by git (`2\n`), else null. */
-function int(p: string): number | null {
-  const m = /^\s*(\d{1,9})\s*$/.exec(text(p) ?? '');
-  return m ? Number(m[1]) : null;
-}
+const int = (p: string): number | null => opNumber(text(p));
 /** rebase's head-name: `refs/heads/main` is main; `detached HEAD` (a rebase of a detached HEAD) and anything else, null. */
-function headName(p: string): string | null {
-  const m = /^refs\/heads\/(\S.*?)\s*$/.exec(text(p) ?? '');
-  return m ? m[1]! : null;
-}
+const headName = (p: string): string | null => opHeadName(text(p));
 
 /**
  * What is in progress in this worktree, from its git dir's files, or null: 4 stats when nothing is, a few more and at most

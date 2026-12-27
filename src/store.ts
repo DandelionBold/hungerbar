@@ -5,6 +5,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fnv1a } from './core/hash.ts';
 import { claudeDir, slash, type Env } from './env.ts';
 
 export function cacheDir(env: Env): string {
@@ -19,15 +20,8 @@ export function acctDir(env: Env): string {
   return join(cacheDir(env), 'acct-' + fnv1a(slash(claudeDir(env)).toLowerCase()));
 }
 
-/** 32-bit FNV-1a over UTF-8, as 8 hex digits. */
-export function fnv1a(s: string): string {
-  let h = 0x811c9dc5;
-  for (const b of Buffer.from(s, 'utf8')) {
-    h ^= b;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
-}
+/** 32-bit FNV-1a over UTF-8, as 8 hex digits (src/core/hash.ts, which the desktop mod runs too). */
+export { fnv1a };
 
 /**
  * statSync that never throws. throwIfNoEntry: false spares only a missing entry; on macOS and Linux a path part over

@@ -7,7 +7,10 @@ import { limitPct, moneyLimit, moneyUsed, timeLeft } from '../format.ts';
 import { CAP, sanitize } from '../sanitize.ts';
 import { acctDir, tryLock, unlock, writeJson } from '../store.ts';
 import { getToken, securityKeychain, type KeychainReader } from './creds.ts';
-import { readUsage, usageLockPath, usagePath, type UsageExtra, type UsageFile, type UsageScoped } from './file.ts';
+import { fiveHourWord, parseBody, word, type ApiBody } from '../core/usage.ts';
+import { readUsage, usageLockPath, usagePath, type UsageFile, type UsageScoped } from './file.ts';
+
+export { fiveHourWord, parseBody } from '../core/usage.ts';
 
 export const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 
@@ -21,54 +24,6 @@ export function usageUrl(env: Env): string {
     } catch { /* ignored */ }
   }
   return USAGE_URL;
-}
-
-interface ApiLimit {
-  kind?: unknown;
-  percent?: unknown;
-  resets_at?: unknown;
-  scope?: { model?: { display_name?: unknown } | null } | null;
-}
-
-interface ApiBody {
-  five_hour?: unknown;
-  extra_usage?: { is_enabled?: unknown; used_credits?: unknown; monthly_limit?: unknown; currency?: unknown } | null;
-  limits?: unknown;
-}
-
-/** usage.json's fiveHourNone, only when there is a word. */
-const word = (v: boolean | undefined): { fiveHourNone?: boolean } => (typeof v === 'boolean' ? { fiveHourNone: v } : {});
-
-const numOr = (v: unknown, d: number | null): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-
-/** The answer's five_hour (1.2.1): null is no 5-hour window (true), an object is one (false), anything else no word. */
-export function fiveHourWord(body: ApiBody): boolean | undefined {
-  if (!body || typeof body !== 'object' || !('five_hour' in body)) return undefined;
-  const f = body.five_hour;
-  return f === null ? true : typeof f === 'object' && !Array.isArray(f) ? false : undefined;
-}
-
-export function parseBody(body: ApiBody): { extra: UsageExtra | null; scoped: UsageScoped[] } {
-  const x = body.extra_usage;
-  const extra: UsageExtra | null = x
-    ? {
-        enabled: x.is_enabled === true,
-        usedCents: numOr(x.used_credits, 0) ?? 0,
-        limitCents: numOr(x.monthly_limit, null),
-        currency: typeof x.currency === 'string' && x.currency ? x.currency : 'USD',
-      }
-    : null;
-  const scoped: UsageScoped[] = [];
-  if (Array.isArray(body.limits)) {
-    for (const l of body.limits as ApiLimit[]) {
-      const name = l?.scope?.model?.display_name;
-      if (l?.kind !== 'weekly_scoped' || typeof name !== 'string' || !name) continue;
-      const t = typeof l.resets_at === 'string' ? Date.parse(l.resets_at) : NaN;
-      // An entry with percent 0 and no reset that names a model is real data (ccstatusline's rule).
-      scoped.push({ name, pct: numOr(l.percent, 0) ?? 0, resets_at: Number.isFinite(t) ? Math.floor(t / 1000) : null });
-    }
-  }
-  return { extra, scoped };
 }
 
 /**
