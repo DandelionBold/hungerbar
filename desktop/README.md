@@ -4,6 +4,8 @@
 >
 > It starts with its own simple drawings. For the real Minecraft pictures, as in the videos, see [Textures: Minecraft](#textures-minecraft).
 
+![A chat asks for a fix; as Claude reads a file, runs a command, starts two subagents and edits a file, Steve reads his sign, digs, sends out two allays and places a block of his house](../docs/media/desktop.gif)
+
 Hungerbar Desktop is a mod for the Claude desktop app. It brings Minecraft: Java Edition's own UI into the Code tab, and a small Minecraft world where Steve works while Claude works.
 
 This is version 1.9.0.
