@@ -18,7 +18,7 @@ import { bigPack } from './big-pack.ts'
 
 const NOW = Date.UTC(2026, 11, 21, 12, 0, 0)
 const HOME = 'C:/u'
-const PACK_PATH = `${HOME}/AppData/Local/hungerbar/textures/game.json`
+const PACK_PATH = '/textures/game.json'
 
 type World = { opened: { id: string }[]; closed: string[]; store: Map<string, unknown>; clock: ReturnType<typeof mock.clock> }
 function engine(on: On, seed: Record<string, unknown> = {}, pack: string | null = null): World {
@@ -37,7 +37,7 @@ function engine(on: On, seed: Record<string, unknown> = {}, pack: string | null 
   on('session.version', () => ({ value: { version: '2.1.325' } as never }))
   on('settings.read', () => ({ value: {} as never }))
   on('agent.list', () => ({ value: [] as never }))
-  const isPack = (p: unknown) => pack !== null && String(p).split('\\').join('/') === PACK_PATH
+  const isPack = (p: unknown) => pack !== null && String(p).split('\\').join('/').endsWith(PACK_PATH)
   on('fs.read', (_, e) => {
     if (!isPack(e.path)) throw new Error('ENOENT')
     return { value: pack } as never

@@ -22,7 +22,7 @@ const TOWER = ['..ccc..', '..cgc..', '..ccc..', '..cDc..', '..cdc..']
 
 type World = { opened: { id: string; focus?: boolean; closeOnEscape?: boolean }[]; closed: string[]; store: Map<string, unknown>; clock: ReturnType<typeof mock.clock> }
 /** Where the mod reads his imported pack (here, the made-up one: no game picture). */
-const PACK_PATH = `${HOME}/AppData/Local/hungerbar/textures/game.json`
+const PACK_PATH = '/textures/game.json'
 
 /** One session's engine on desktop or the terminal: the store in memory, the session's id and folder, the panes; with
  *  `pack`, that text as his imported pack's file. */
@@ -47,7 +47,7 @@ function engine(on: On, session: string, seed: Record<string, unknown> = {}, pac
   on('session.version', () => ({ value: { version: '2.1.325' } as never }))
   on('settings.read', () => ({ value: {} as never }))
   on('agent.list', () => ({ value: [] as never }))
-  const isPack = (p: unknown) => pack !== null && String(p).split('\\').join('/') === PACK_PATH
+  const isPack = (p: unknown) => pack !== null && String(p).split('\\').join('/').endsWith(PACK_PATH)
   on('fs.read', (_, e) => {
     if (!isPack(e.path)) throw new Error('ENOENT')
     return { value: pack } as never
