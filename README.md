@@ -6,6 +6,10 @@
 
 **Your Claude Code usage limits as a Minecraft HUD, right in the status line.**
 
+> **Hungerbar is a fan project for Minecraft.** It is not an official Minecraft product, and it is not approved by or associated with Mojang or Microsoft.
+>
+> Minecraft's own pictures belong to Mojang, so they are not in this repository: the desktop app starts with Hungerbar's simple drawings. To get the real look, as in the videos, type `/hb textures import "<your Minecraft folder>"`, or press **Options > Resource Packs > Get them** in the menu on Windows. The pictures come from your own copy of Minecraft: Java Edition and stay on your PC.
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-blue.svg)](https://github.com/DandelionBold/hungerbar/releases/tag/v1.9.0)
 [![Node 20 or newer](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](https://nodejs.org/)

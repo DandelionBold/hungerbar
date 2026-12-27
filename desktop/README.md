@@ -1,5 +1,9 @@
 # Hungerbar Desktop
 
+> **Hungerbar is a fan project for Minecraft.** It is not an official Minecraft product, and it is not approved by or associated with Mojang or Microsoft.
+>
+> It starts with its own simple drawings. For the real Minecraft pictures, as in the videos, see [Textures: Minecraft](#textures-minecraft).
+
 Hungerbar Desktop is a mod for the Claude desktop app. It brings Minecraft: Java Edition's own UI into the Code tab, and a small Minecraft world where Steve works while Claude works.
 
 This is version 1.9.0.
