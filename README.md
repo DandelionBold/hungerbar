@@ -7,19 +7,24 @@
 **Your Claude Code usage limits as a Minecraft HUD, right in the status line.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Version 1.2.1](https://img.shields.io/badge/version-1.2.1-blue.svg)](https://github.com/DandelionBold/hungerbar/releases/tag/v1.2.1)
+[![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-blue.svg)](https://github.com/DandelionBold/hungerbar/releases/tag/v1.9.0)
 [![Node 20 or newer](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](https://nodejs.org/)
 [![Platform: Windows Terminal](https://img.shields.io/badge/platform-Windows%20Terminal-0078D4.svg)](#requirements)
 [![CI](https://github.com/DandelionBold/hungerbar/actions/workflows/ci.yml/badge.svg)](https://github.com/DandelionBold/hungerbar/actions/workflows/ci.yml)
 
-Hungerbar is a Claude Code status line. Hearts are your 5-hour window. Drumsticks are your week. The XP bar is your context. The last two hours of git grow as terrain in the hotbar.
+Hungerbar comes in two parts. Take either one, or both:
+
+- **For the Claude desktop app (new in 1.9.0).** Hearts over the prompt box, and Steve's world behind the chat: he does what Claude does. Open the Code tab, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**, type `DandelionBold/hungerbar`, add **hungerbar**, start a new session and send a message. [More about the desktop app](#the-desktop-app).
+- **For the terminal.** The same hearts in Claude Code's status line. The rest of this page is about it, from the quick start on.
+
+In the terminal, Hungerbar is a Claude Code status line. Hearts are your 5-hour window. Drumsticks are your week. The XP bar is your context. The last two hours of git grow as terrain in the hotbar.
 
 A short launch film shows it at work: [watch it on LinkedIn](https://www.linkedin.com/posts/kamal-nady_claudecode-opensource-minecraft-ugcPost-7524123761802117123-6-Hg/).
 
 **Quick start.** With Claude Code and Node.js 20 or newer, run these two commands in a terminal, one after the other, and answer setup's questions (Enter takes each default):
 
 ```bash
-npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.2.1/hungerbar-1.2.1.tgz
+npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.9.0/hungerbar-1.9.0.tgz
 hungerbar setup
 ```
 
@@ -31,6 +36,7 @@ Or let your AI do it: tell Claude Code `Install Hungerbar for me: https://github
 - [Anatomy](#anatomy)
 - [Features](#features)
 - [Install](#install)
+- [The desktop app](#the-desktop-app)
 - [Configuration](#configuration)
 - [Commands](#commands)
 - [The classic look](#the-classic-look)
@@ -314,7 +320,7 @@ Hungerbar is built on Windows. Tests run on Windows, Linux and macOS in CI. It h
 ### Install from the release
 
 ```bash
-npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.2.1/hungerbar-1.2.1.tgz
+npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.9.0/hungerbar-1.9.0.tgz
 hungerbar setup
 ```
 
@@ -333,10 +339,10 @@ Install Hungerbar for me: https://github.com/DandelionBold/hungerbar
 **If you are the AI assistant doing the install,** follow these steps and keep the user in the loop:
 
 1. Check that `node --version` is 20 or newer. On Windows, check that Git for Windows is installed: Claude Code runs status lines through its Git Bash.
-2. Install the release: `npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.2.1/hungerbar-1.2.1.tgz`. If Windows PowerShell says running scripts is disabled, use `npm.cmd` and `hungerbar.cmd`.
+2. Install the release: `npm i -g https://github.com/DandelionBold/hungerbar/releases/download/v1.9.0/hungerbar-1.9.0.tgz`. If Windows PowerShell says running scripts is disabled, use `npm.cmd` and `hungerbar.cmd`.
 3. Run `hungerbar setup`. Your shell gives it no terminal for its questions, so it asks nothing and sets up the defaults: the Minecraft HUD, centred, with the user's name, and nothing that uses the network. It changes only the `statusLine` key of `~/.claude/settings.json`, after a backup.
 4. Setup then prints a command for the two features that use the network, such as `hungerbar look hud --fable boss --pr on`. Do not run it on your own. First tell the user what it turns on. The usage API reads their Claude login token and asks Anthropic's usage endpoint for their limits in the background; it is what shows Fable's weekly limit. The pull request status runs their own `gh` in the repo about once a minute. [Privacy and network](#privacy-and-network) has the details. Run the command only after the user says yes; otherwise leave both off.
-5. Tell the user that the HUD shows in Claude Code sessions run in a terminal (Windows Terminal is recommended; the desktop app draws no status line), that `hungerbar doctor` checks the install, and that `hungerbar setup --restore` undoes it.
+5. Tell the user that the HUD shows in Claude Code sessions run in a terminal (Windows Terminal is recommended; the desktop app draws no status line, and [has its own Hungerbar](#the-desktop-app)), that `hungerbar doctor` checks the install, and that `hungerbar setup --restore` undoes it.
 
 ### What `hungerbar setup` does
 
@@ -377,6 +383,29 @@ The command names `node.exe` and the bundle by their full paths, never through a
 ### Upgrade
 
 Install the newer release the same way: `npm i -g <the new release's .tgz URL>`. The install path stays the same, so `settings.json` needs no change. If Node moves to a new folder, run `hungerbar setup` again, because the command names `node.exe` by its full path.
+
+## The desktop app
+
+The Claude desktop app draws no status line, so Hungerbar has a second half for it: **Hungerbar Desktop**, a mod for the app's Code tab. It draws the same hearts, food, bubbles and experience bar above the prompt, and Steve's world behind the chat, where he works while Claude works. The game's own menu opens with `/hb` (on Windows also with `Alt+E`): its options, Steve's inventory, the statistics and the house you draw for him.
+
+It does not need the terminal Hungerbar, and the terminal Hungerbar does not need it. To install it, use one of these two ways, then start a new session in a Code tab and send it a message.
+
+**In the app.** In a Code tab, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**. Type `DandelionBold/hungerbar`, then add **hungerbar**.
+
+**In a terminal:**
+
+```bash
+claude plugin marketplace add DandelionBold/hungerbar
+claude plugin install hungerbar@hungerbar
+```
+
+To update it later: `claude plugin marketplace update hungerbar`, then `claude plugin update hungerbar@hungerbar`. To remove it: `/hb off` in a session, then `claude plugin uninstall hungerbar@hungerbar`.
+
+- **It looks best in a wide window.** Under about 1,400 px the chat covers most of the world: type `/hb`, pick Options > Video Settings > Behind Chat: Dirt, and Steve works in the band above the prompt.
+- **Minecraft's textures are never included.** The mod draws everything itself. If you own Minecraft: Java Edition, `/hb textures import` reads the pictures from your own copy and keeps them on your PC.
+- **Special days:** Christmas, and New Year with its countdown and its fireworks in a night sky.
+
+[desktop/README.md](desktop/README.md) has everything it shows, every command and every option. Hungerbar is not affiliated with Mojang, Microsoft or Anthropic (see [Trademarks](#trademarks)).
 
 ## Configuration
 
@@ -551,7 +580,7 @@ Hungerbar runs on your machine and keeps what it learns there. Two features use 
 - Leave `network.usageApi` and `hud.pr` off. They are off unless you turn them on, and setup saves a no to either.
 - Set `HUNGERBAR_OFFLINE=1`, or Claude Code's own `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, to stop both, whatever the file says.
 
-Hungerbar has no telemetry and no update check. Nothing else uses the network.
+Hungerbar has no telemetry, and it never looks for an update by itself. Nothing else uses the network, except one button of [the desktop app's mod](#the-desktop-app): on its credits page you can press the update button, which asks GitHub for one small public file to read the newest version's number, and a second press runs your own `claude plugin` update commands.
 
 ## Other agents
 

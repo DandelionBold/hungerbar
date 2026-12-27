@@ -2,6 +2,20 @@
 
 What changed for users in each version. Versions before 1.0.0 were private builds; 1.0.0 is the first public release.
 
+## 1.9.0 (2026-12-27)
+
+Hungerbar comes to the Claude desktop app. (1.3.0 to 1.8.0 were private builds.)
+
+- **Hungerbar Desktop, new.** A mod for the desktop app's Code tab. Above the prompt it draws the HUD: hearts for the 5-hour session, food for the week, air bubbles for the prompt cache, the experience bar for the context, a boss bar for the week of the model in use, and Steve's hotbar. Behind the chat it draws Steve's world, where he digs while Claude runs commands, builds while it edits files, reads the sign while it reads, and does one of 43 jobs when it is quiet (how many of them you see depends on how wide the window is). Each session keeps its own world and its own house.
+- **Install it** with `claude plugin marketplace add DandelionBold/hungerbar`, then `claude plugin install hungerbar@hungerbar`, and start a new session. It does not need the terminal Hungerbar. The README's "The desktop app" has the update and uninstall commands, and `desktop/README.md` the rest.
+- **The game's own menu, over Claude.** `/hb` opens it, and on Windows `Alt+E` does too (Options > Controls picks another key, or none). On Windows it is the game's Esc menu over the whole window, with the same stone buttons and sliders; Options > Menu makes it a list at the side with a search field instead. Every change shows behind it while you choose. Draw Steve's house with the mouse or start from eight ready-made ones, put things in his hotbar as in the game, read your statistics, and press Undo to take a change back. A small program draws it. Its source is in `tools/overlay`, your own Windows makes it the first time, nothing is downloaded, and it never reads what is in Claude's window: it looks only at the window's title and place, to lie over the right session. Elsewhere, and if you prefer, the game's own screens open as panes beside the chat. `/hb help` lists the commands.
+- **Your own Minecraft's pictures, if you want them.** The mod ships only its own drawings. `/hb textures import` reads the pictures from your own copy of Minecraft: Java Edition and keeps them on your PC. Nothing is uploaded or downloaded.
+- **Christmas and New Year.** From 24 December to 8 January it snows, and Steve digs up snow and builds a snow golem. A present waits by his bed and his chests are presents from 24 to 26 December and from 6 to 8 January. A boss bar counts the days to New Year. On 31 December Steve stays awake from 23:00, the last seconds count down in big numbers in front of the window, and at midnight the game's fireworks go up on both sides of the chat. `/hb demo new year countdown` shows it any day. While it is winter, snow also falls in the menu and settles on its buttons. Roll a block through it with the mouse and it grows; put one on another, of any sizes, to make a snow golem. Golems throw snowballs at each other until one is left: a bigger golem has more hearts, and it keeps the hearts it lost for the next fight.
+- **See through the bar.** Options > Video Settings > Bar Glass sets how dark the glass behind the hearts is: at 0% there is none, and you see the world behind the hearts.
+- **Credits, with an update button.** The menu's last button has who made it and how to reach him. The small square button beside The Code looks for a newer Hungerbar on GitHub when you press it, and a second press gets it. It never looks by itself.
+- **The world needs a wide window.** Under about 1,400 px the chat covers most of it: type `/hb`, pick Options > Video Settings > Behind Chat: Dirt, and Steve works in the band.
+- **The terminal status line is unchanged.** Its pure logic moved into `src/core/`, which the desktop mod runs too; it draws the same bytes as 1.2.1.
+
 ## 1.2.1 (2026-11-04)
 
 On Pro and Max, the HUD no longer shows the gold Ultra hearts right after a 5-hour reset.
