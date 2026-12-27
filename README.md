@@ -1,29 +1,123 @@
 <p align="center">
-  <img src="docs/media/hero.gif" alt="Hungerbar's Minecraft HUD in Claude Code's status line over a five-hour session: hearts and food drain, the XP bar fills, commits turn the terrain gold, a bed shows during a break, phantoms come late in the session, a boss bar shows Fable's weekly limit, and the totem leaves slot 5 for the offhand as the 5-hour window runs low" width="100%">
+  <img src="docs/media/desktop.gif" alt="Hungerbar in the Claude desktop app: a chat asks for a fix; as Claude reads a file, runs a command, starts two subagents and edits a file, Steve reads his sign, digs, sends out two allays and places a block of his house. Under him are the hearts, the food, the bubbles, the green bar and the hotbar" width="100%">
 </p>
 
 # Hungerbar
 
-**Your Claude Code usage limits as a Minecraft HUD, right in the status line.**
+**Your Claude limits as Minecraft hearts and hunger. In the Claude desktop app, and in the terminal.**
 
 > **Hungerbar is a fan project for Minecraft.** It is not an official Minecraft product, and it is not approved by or associated with Mojang or Microsoft.
 >
-> Minecraft's own pictures belong to Mojang, so they are not in this repository: the desktop app starts with Hungerbar's simple drawings. To get the real look, as in the videos, type `/hb textures import "<your Minecraft folder>"`, or press **Options > Resource Packs > Get them** in the menu on Windows. The pictures come from your own copy of Minecraft: Java Edition and stay on your PC.
+> Minecraft's own pictures belong to Mojang, so Hungerbar does not include them: the desktop app starts with its own simple drawings. To get the real look, as on this page and in the videos, type `/hb textures import "<your Minecraft folder>"`, or press **Options > Resource Packs > Get them** in the menu on Windows. The pictures come from your own copy of Minecraft: Java Edition and stay on your PC.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-blue.svg)](https://github.com/DandelionBold/hungerbar/releases/tag/v1.9.0)
 [![Node 20 or newer](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](https://nodejs.org/)
+[![Works in: Claude desktop app](https://img.shields.io/badge/works%20in-Claude%20desktop%20app-c96442.svg)](#the-desktop-app)
 [![Platform: Windows Terminal](https://img.shields.io/badge/platform-Windows%20Terminal-0078D4.svg)](#requirements)
 [![CI](https://github.com/DandelionBold/hungerbar/actions/workflows/ci.yml/badge.svg)](https://github.com/DandelionBold/hungerbar/actions/workflows/ci.yml)
 
-Hungerbar comes in two parts. Take either one, or both:
+Hungerbar comes in two versions. Take either one, or both:
 
-- **For the Claude desktop app (new in 1.9.0).** Hearts over the prompt box, and Steve's world behind the chat: he does what Claude does. Open the Code tab, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**, type `DandelionBold/hungerbar`, add **hungerbar**, start a new session and send a message. [More about the desktop app](#the-desktop-app).
-- **For the terminal.** The same hearts in Claude Code's status line. The rest of this page is about it, from the quick start on.
+| | [The desktop app](#the-desktop-app) (new in 1.9.0) | [The terminal](#the-terminal) |
+|---|---|---|
+| **Where** | The Code tab of the Claude desktop app | Claude Code's status line |
+| **What you see** | Hearts over the prompt box, and Steve's world behind the chat: he works while Claude works | The same hearts, with the last two hours of git as terrain |
+| **Get it** | Press **+** beside the prompt box > **Plugins** > **Add marketplace** > type `DandelionBold/hungerbar` > add **hungerbar** | Two commands: see [the quick start](#the-terminal) |
+
+After you add it in the app, start a new session and send it a message.
+
+And this is the terminal version, over a five-hour session:
+
+<p align="center">
+  <img src="docs/media/hero.gif" alt="Hungerbar's Minecraft HUD in Claude Code's status line over a five-hour session: hearts and food drain, the XP bar fills, commits turn the terrain gold, a bed shows during a break, phantoms come late in the session, a boss bar shows Fable's weekly limit, and the totem leaves slot 5 for the offhand as the 5-hour window runs low" width="100%">
+</p>
+
+- [The desktop app](#the-desktop-app): [the bar](#the-bar), [Steve](#steve-works-while-claude-works), [the menu](#the-menu), [special days](#special-days), [the real Minecraft look](#the-real-minecraft-look), [install](#install-it-in-the-app)
+- [The terminal](#the-terminal): [what it is](#what-it-is), [anatomy](#anatomy), [features](#features), [install](#install), [configuration](#configuration), [commands](#commands), [the classic look](#the-classic-look), [other agents](#other-agents), [how it stays fast](#how-it-stays-fast)
+- [Privacy and network](#privacy-and-network), [troubleshooting](#troubleshooting), [uninstall and rollback](#uninstall-and-rollback)
+- [Contributing](#contributing), [license](#license), [trademarks](#trademarks)
+
+## The desktop app
+
+Hungerbar Desktop is a mod for the Code tab of the Claude desktop app. It puts Minecraft's bar over the prompt box and a small Minecraft world behind the chat.
+
+![The whole app window: a chat in the middle, the bar over the prompt box, and Steve's world at both sides of the chat, with his house, his farm, his sign, the hills his git work grew, and his animals](docs/media/desktop-window.png)
+
+*A demo chat. The bar and the world are drawn by the mod itself.*
+
+### The bar
+
+![The bar with its parts named: hearts, bubbles, food, the green bar, the pickaxe and the hotbar](docs/media/desktop-bar.png)
+
+- **Hearts** are your 5-hour limit. At zero you get the game's death screen, with the time you respawn. They turn green while extra credits pay, and gold on a plan with no 5-hour limit.
+- **Food** is your week. When the week is used up, you are "banned from this server" until the day it comes back.
+- **Bubbles** are the prompt cache. They pop one by one as it cools down.
+- **The green bar** is how full the conversation is. The number over it is how many times it was compacted.
+- **The pickaxe** is the model: netherite for Fable, diamond for Opus, iron for Sonnet, gold for Haiku.
+- **The hotbar** holds what Steve really dug, cut and made.
+
+Point at any part and it tells you what it is, with the number.
+
+### Steve works while Claude works
+
+![Six pictures: Claude runs a command and Steve digs; Claude edits a file and Steve places a block; Claude reads a file and Steve reads his sign; Claude looks on the web and Steve takes his spyglass; a tool fails and Steve is hurt; Claude starts subagents and allays fly out](docs/media/desktop-steve.gif)
+
+- **He builds your house.** Draw it with the mouse, or take one of eight ready-made ones. Every edit Claude makes is one more block.
+- **Your git work is his land:** grass where you added lines, stone where you removed them, gold for a commit. A merge conflict brings a creeper.
+- **Leave him alone and he lives there.** He farms, fishes, cooks, looks after his animals and fights a zombie at night: 43 jobs, with the game's own recipes.
+- **His sky follows your clock,** from sunrise to night.
+
+### The menu
+
+![Four pages of the menu: the Game Menu, the Options, Steve's House with its drawing board, and Steve's inventory](docs/media/desktop-menu.png)
+
+Type `/hb`, or press `Alt+E` on Windows. On Windows it is the game's own menu, over the whole window; on macOS and Linux it opens beside the chat. Everything can be changed there: how big the bar is and how much you see through it, the world, the time of day, how much moves, or only the bar and nothing else.
+
+### Special days
+
+![In the menu a block of snow is rolled along a button and grows; then three snow golems stand on the button and throw snowballs at each other until one is left](docs/media/desktop-snow.gif)
+
+- **Snow** falls from 24 December to 8 January, in his world and on the menu's buttons. Roll it into blocks with the mouse and put one on another: that is a snow golem. Make a second one and they fight.
+- **Christmas** brings presents.
+- **New Year** has a red bar that counts the days, and a big countdown for the last ten seconds. What happens at zero is a surprise.
+
+### The real Minecraft look
+
+![Steve's world twice: right after installing, in Hungerbar's own simple drawings, and with the pictures from your own Minecraft](docs/media/desktop-looks.png)
+
+The pictures on this page show Hungerbar with Minecraft's own pictures. They are not part of Hungerbar, so it starts with simple drawings (left). If you own Minecraft: Java Edition, it can read them from your own copy (right), and they stay on your PC:
+
+- **On Windows:** in the menu, press **Options** > **Resource Packs** > **Get them**.
+- **Anywhere:** type `/hb textures import "<your Minecraft folder>"`. The folder is `~/Library/Application Support/minecraft` on macOS and `~/.minecraft` on Linux.
+
+Both need [Node.js](https://nodejs.org/) 20 or newer.
+
+### Install it in the app
+
+**In the app.** In a Code tab, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**. Type `DandelionBold/hungerbar`, then add **hungerbar**.
+
+**Or in a terminal:**
+
+```bash
+claude plugin marketplace add DandelionBold/hungerbar
+claude plugin install hungerbar@hungerbar
+```
+
+Then start a new session in a Code tab and send it a message. It does not need the terminal version, and the terminal version does not need it.
+
+- **It looks best in a wide window.** Under about 1,400 px the chat covers most of the world. There, type `/hb` and pick Options > Video Settings > Behind Chat: Dirt: Steve then works in the band above the prompt.
+- **It is built and used on Windows.** Its tests also run on macOS and Linux. If something looks wrong there, [tell me](https://github.com/DandelionBold/hungerbar/issues).
+- **To update it:** `claude plugin marketplace update hungerbar`, then `claude plugin update hungerbar@hungerbar`.
+- **To remove it:** `/hb off` in a session, then `claude plugin uninstall hungerbar@hungerbar`.
+
+[desktop/README.md](desktop/README.md) has everything it shows, every command and every option.
+
+## The terminal
 
 In the terminal, Hungerbar is a Claude Code status line. Hearts are your 5-hour window. Drumsticks are your week. The XP bar is your context. The last two hours of git grow as terrain in the hotbar.
 
-A short launch film shows it at work: [watch it on LinkedIn](https://www.linkedin.com/posts/kamal-nady_claudecode-opensource-minecraft-ugcPost-7524123761802117123-6-Hg/).
+A short film shows the terminal version at work: [watch it on LinkedIn](https://www.linkedin.com/posts/kamal-nady_claudecode-opensource-minecraft-ugcPost-7524123761802117123-6-Hg/).
 
 **Quick start.** With Claude Code and Node.js 20 or newer, run these two commands in a terminal, one after the other, and answer setup's questions (Enter takes each default):
 
@@ -35,21 +129,6 @@ hungerbar setup
 Or let your AI do it: tell Claude Code `Install Hungerbar for me: https://github.com/DandelionBold/hungerbar`. [Install with your AI](#install-with-your-ai) has the steps it follows.
 
 [Install](#install) has the requirements, what to type if PowerShell says running scripts is disabled, and what setup changes.
-
-- [What it is](#what-it-is)
-- [Anatomy](#anatomy)
-- [Features](#features)
-- [Install](#install)
-- [The desktop app](#the-desktop-app)
-- [Configuration](#configuration)
-- [Commands](#commands)
-- [The classic look](#the-classic-look)
-- [Privacy and network](#privacy-and-network)
-- [Other agents](#other-agents)
-- [How it stays fast](#how-it-stays-fast)
-- [Troubleshooting](#troubleshooting)
-- [Uninstall and rollback](#uninstall-and-rollback)
-- [Contributing](#contributing), [License](#license), [Trademarks](#trademarks)
 
 ## What it is
 
@@ -387,29 +466,6 @@ The command names `node.exe` and the bundle by their full paths, never through a
 ### Upgrade
 
 Install the newer release the same way: `npm i -g <the new release's .tgz URL>`. The install path stays the same, so `settings.json` needs no change. If Node moves to a new folder, run `hungerbar setup` again, because the command names `node.exe` by its full path.
-
-## The desktop app
-
-The Claude desktop app draws no status line, so Hungerbar has a second half for it: **Hungerbar Desktop**, a mod for the app's Code tab. It draws the same hearts, food, bubbles and experience bar above the prompt, and Steve's world behind the chat, where he works while Claude works. The game's own menu opens with `/hb` (on Windows also with `Alt+E`): its options, Steve's inventory, the statistics and the house you draw for him.
-
-It does not need the terminal Hungerbar, and the terminal Hungerbar does not need it. To install it, use one of these two ways, then start a new session in a Code tab and send it a message.
-
-**In the app.** In a Code tab, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**. Type `DandelionBold/hungerbar`, then add **hungerbar**.
-
-**In a terminal:**
-
-```bash
-claude plugin marketplace add DandelionBold/hungerbar
-claude plugin install hungerbar@hungerbar
-```
-
-To update it later: `claude plugin marketplace update hungerbar`, then `claude plugin update hungerbar@hungerbar`. To remove it: `/hb off` in a session, then `claude plugin uninstall hungerbar@hungerbar`.
-
-- **It looks best in a wide window.** Under about 1,400 px the chat covers most of the world: type `/hb`, pick Options > Video Settings > Behind Chat: Dirt, and Steve works in the band above the prompt.
-- **Minecraft's textures are never included.** The mod draws everything itself. If you own Minecraft: Java Edition, `/hb textures import` reads the pictures from your own copy and keeps them on your PC.
-- **Special days:** Christmas, and New Year with its countdown and its fireworks in a night sky.
-
-[desktop/README.md](desktop/README.md) has everything it shows, every command and every option. Hungerbar is not affiliated with Mojang, Microsoft or Anthropic (see [Trademarks](#trademarks)).
 
 ## Configuration
 
