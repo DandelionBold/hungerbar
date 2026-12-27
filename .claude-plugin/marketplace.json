@@ -1,0 +1,14 @@
+{
+  "name": "hungerbar-mods",
+  "description": "Kamal's mods for the Claude desktop app.",
+  "owner": {
+    "name": "Kamal Nady"
+  },
+  "plugins": [
+    {
+      "name": "hungerbar",
+      "source": "./desktop",
+      "description": "Hungerbar Desktop mod: the Minecraft-style HUD in the Claude desktop app's Code tab. Textures are bundled, so no Minecraft install is needed."
+    }
+  ]
+}
