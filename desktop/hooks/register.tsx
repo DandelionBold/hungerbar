@@ -41,6 +41,7 @@ import { keepPictures, keptWords } from './sites/kept.ts'
 import { titleSite, titleWords } from './sites/title.tsx'
 import { forgetHeld, heldWords, heldWrote } from './held.ts'
 import { atSession, closeForQuestion, endOverlay, noteTitle, openOverlay, overlayWords, tickKey } from './overlay.ts'
+import { setupWords } from './overlay-gnome.ts'
 import type { MenuStart } from './overlay.ts'
 import { creditsText } from './credits.ts'
 import { overlayHere } from './overlay-run.ts'
@@ -69,6 +70,7 @@ const HELP = [
   '/hb hide, /hb show  hide the HUD (the game\'s F1) or show it again',
   '/hb pointer on, /hb pointer off  point at the band for tooltips and click it to open a screen, or turn that off',
   '/hb textures  the pictures in use; /hb textures import <your game\'s folder or .jar> [extra folder]',
+  '/hb setup  Ubuntu and others with GNOME: the one step that puts the menu over Claude and gives it its key; /hb setup remove takes it out',
   '/hb seed <words>  the world\'s seed (it picks the tree); /hb seed off goes back to the session\'s',
   '/hb house  the house designer (in text where it cannot open); /hb house <code> [default], /hb house default [<code>], /hb house use-default, /hb house off',
   '/hb demo <state>  show a demo state; /hb demo lists them; /hb demo off goes back',
@@ -529,6 +531,8 @@ async function onCommand($: EngineInterface, args: string, byModel = false): Pro
       case 'show': return await setHidden($, false)
       case 'pointer': return await setPointer($, tail)
       case 'textures': return await textures($, tail)
+      // (it adds to the person's own desktop: only the person says so)
+      case 'setup': return byModel ? 'hb: only the person can do that: ask them to type /hb setup' : await setupWords($, tail)
       case 'seed': return await seed($, tail)
       case 'house': return await house($, tail, byModel)
       case 'demo': return await demo($, tail)
