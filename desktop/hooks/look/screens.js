@@ -459,6 +459,12 @@ export const GAME_PAGES = {
   worldOptions: { title: 'World Options', parent: 'menu', items: ['skyTime', 'moon', 'worldTree', 'worldHome', 'worldMobs', 'worldSign', 'worldTerrain', 'worldPhantom', 'worldFlowers', 'worldJoke', 'worldSeasons'] },
 }
 export const GAME_PAGE_IDS = Object.keys(GAME_PAGES)
+/** GNOME's one step (overlay-gnome.ts), the last button of Controls while facts.menuAddon says it can be done ('ask') or
+ *  undone ('in'). */
+export const ADDON_STEP = {
+  ask: { label: 'Set Up Alt+E...', tip: 'Puts the menu over Claude and gives it its key: adds a small GNOME extension, then log out and in once' },
+  in: { label: 'Remove Alt+E...', tip: 'Takes the small GNOME extension out: the menu then has no key' },
+}
 /** The row of a key: its value row first (the old main page's "Motion..." shares a key with the Motion row), else a
  *  button that does something. Read at call time: rows added to OPTION_PAGES at load (world-rows.ts) are found. */
 export function rowByKey(key) {
@@ -502,6 +508,7 @@ export function gamePageLayout(page = 'options', values = optionDefaults(), fact
       const label = optionLabel(row, values, facts)
       buttons.push({ id: row.action === 'resetAll' ? 'reset' : key, kind: row.action === 'resetAll' ? 'reset' : 'row', label, tip: row.tip, x, y, w, row, ...(why ? { why, disabled: true } : {}) })
     } else if (it.opens) buttons.push({ id: it.opens, kind: 'opens', label: it.label, tip: it.tip, x, y, w, opens: it.opens })
+    else if (it.act) buttons.push({ id: it.act, kind: 'act', label: it.label, tip: it.tip, x, y, w })
     else if (it.grey) buttons.push({ id: it.grey, kind: 'grey', label: it.label, tip: it.why, x, y, w, why: it.why, disabled: true })
   }
   let H, head
@@ -521,7 +528,8 @@ export function gamePageLayout(page = 'options', values = optionDefaults(), fact
     head = OPTION_HEAD + (info ? 8 : 0)
     const L = cx - 155, R = cx + 5
     let y = head + 2, col = 0, grp = null
-    for (const it of pageItems(page)) {
+    const step = page === 'controls' && ADDON_STEP[facts.menuAddon]
+    for (const it of step ? [...pageItems(page), { act: 'menuAddon', wide: true, ...step }] : pageItems(page)) {
       if (it.group !== undefined) { if (col) { y += OPTION_ROW; col = 0 } grp = it.group; groups.push({ t: grp, y }); y += OPTION_GROUP; continue }
       const n = buttons.length
       // (a wide row, 310 across the list, on a row of its own: the item's wide, or its row's)

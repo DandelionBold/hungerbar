@@ -1,8 +1,9 @@
 // The one step GNOME asks for (Ubuntu, Fedora and others): there only an extension of the desktop may put a window over
 // another program's, or wait for a key. This writes Hungerbar's own small one (tools/menu/gnome.js) into the person's
-// folder and turns it on, when they press "Set up" and never by itself; the same button takes it out again. GNOME reads new
-// extensions when the person logs in, so they log out and in once.
+// folder and turns it on, when they press "Set Up" or type /hb setup, and never by itself; the same button, or
+// /hb setup remove, takes it out again. GNOME reads new extensions when the person logs in, so they log out and in once.
 // Everything here takes the engine's `$` by shape only.
+import { isOnThisPc, menuAddon, overlayBroken, overlayCan, overlayProgram, setAddon, setOverlayBroken, systemName } from './overlay-run.ts'
 import type { RunHost } from './overlay-run.ts'
 
 export const ADDON = 'hungerbar@dandelionbold.github.io'
@@ -61,11 +62,13 @@ export async function addAddon($: RunHost): Promise<void> {
   await write($)
   await turn($, true)
 }
-/** Turns it off and takes its two files away. */
+/** Turns it off and takes its two files away, and their folder. */
 export async function dropAddon($: RunHost): Promise<void> {
   await turn($, false)
   const dir = await folder($)
   for (const name of ['extension.js', 'metadata.json']) if (await $.fs.exists(`${dir}/${name}`)) await $.fs.remove(`${dir}/${name}`)
+  // (never with a file in it that is not ours)
+  await $.fs.remove(dir).catch(() => undefined)
 }
 /** A newer Hungerbar, or a newer GNOME, brings a newer one: it is there from the next login. Only where it was set up.
  *  Never throws. */
@@ -75,4 +78,37 @@ export async function freshAddon($: RunHost): Promise<void> {
   } catch {
     // the one that is there goes on
   }
+}
+/** The step done, or undone (`out`), and what to say of it in plain words. Never throws. */
+export async function addonStep($: RunHost, out: boolean): Promise<{ done: boolean; title: string; text: string }> {
+  try {
+    await (out ? dropAddon($) : addAddon($))
+    // (taken out, it can be put in again at once: the button says so)
+    if (out && menuAddon() === 'in') setAddon('ask')
+    return { done: true, title: out ? 'Taken out' : 'Almost there', text: 'Log out and in once' }
+  } catch (e) {
+    return { done: false, title: 'That did not work', text: String((e as Error)?.message ?? e).slice(0, 120) }
+  }
+}
+/** /hb setup and /hb setup remove, wherever the menu opens. */
+export async function setupWords($: RunHost, tail: string): Promise<string> {
+  const word = tail.trim().toLowerCase()
+  if (word && word !== 'remove') return 'hb: /hb setup, or /hb setup remove'
+  await overlayCan($)
+  if (systemName() !== 'linux' || !isOnThisPc()) return 'hb: nothing to set up here. /hb opens the menu, and so does its key (Options, Controls, Open Menu).'
+  if (word) {
+    const r = await addonStep($, true)
+    return r.done ? "hb: Hungerbar's GNOME extension is out. Log out of your computer and in once, and nothing of it is left." : `hb: that did not work: ${r.text}`
+  }
+  try {
+    await overlayProgram($)
+  } catch (e) {
+    return `hb: the menu cannot be over Claude yet: ${String((e as Error)?.message ?? e)}. Then type /hb setup again.`
+  }
+  // (what it lacked when it was last started is there now)
+  if (overlayBroken()) setOverlayBroken(null)
+  if (!/GNOME/i.test((await $.env.get('XDG_CURRENT_DESKTOP')) ?? '')) return 'hb: nothing to set up here. Only GNOME (Ubuntu, Fedora and others) asks for this step.'
+  if (menuAddon() === 'in') return 'hb: it is set up already. The menu\'s key opens it over Claude; /hb setup remove takes it out.'
+  const r = await addonStep($, false)
+  return r.done ? 'hb: almost there. Log out of your computer and in once: GNOME reads new extensions only then. After that the key (Alt+E at first) opens the menu over Claude.' : `hb: that did not work: ${r.text}`
 }

@@ -39,6 +39,7 @@ const slash = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
 // ---------- can it run here ----------
 /** The session is on this very computer, and its system is one the menu has a program for. */
 let isHere = false
+export const isOnThisPc = (): boolean => isHere
 /** The system the session runs on, as the app names it ('windows', 'macos', 'linux'); empty until it has said. */
 let system = ''
 export const systemName = (): string => system
