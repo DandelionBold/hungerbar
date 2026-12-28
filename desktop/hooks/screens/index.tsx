@@ -31,6 +31,7 @@ import { closePane, noteBand, svgIn } from './parts.tsx'
 import type { Site, Ui } from './parts.tsx'
 import { drawScoreboard } from './scoreboard.tsx'
 import { endOverlay } from '../overlay.ts'
+import { wantsWholeWindow } from '../overlay-run.ts'
 import { drawStatistics } from './stats-pane.tsx'
 
 /** Runs the work after a hook's next(e) detached and caught. */
@@ -47,6 +48,29 @@ async function siteOf($: EngineInterface, ui: Ui, cols: number): Promise<Site> {
   } catch {
     return { ui, cols }
   }
+}
+
+/** What a menu's open gains: the keys, Esc closes it, and the app's whole window where the Windows program cannot draw
+ *  over it (overlay-run.ts wantsWholeWindow). A place the caller named stays. Never throws. */
+async function seat($: EngineInterface, placement: 'widget' | 'full' | undefined): Promise<{ focus: true; closeOnEscape: true; placement?: 'widget' | 'full' }> {
+  const has = { focus: true, closeOnEscape: true } as const
+  if (placement) return { ...has, placement }
+  try {
+    return wantsWholeWindow((await readOptions($)).menus) ? { ...has, placement: 'full' } : has
+  } catch {
+    return has
+  }
+}
+
+/** The widest a menu is drawn when it has the whole window, in columns: its rows stay together in the middle. */
+export const FULL_COLS = 110
+const isFull = (placement: unknown) => placement === 'full'
+const colsOf = (p: { bodyColumns: number; placement?: unknown }) => (isFull(p.placement) ? Math.min(FULL_COLS, p.bodyColumns) : p.bodyColumns)
+/** In the whole window the menu stands in the middle; elsewhere it is handed on as drawn. */
+function middle(ui: Ui, p: { bodyColumns: number; placement?: unknown }, drawn: RenderElement): RenderElement {
+  if (!isFull(p.placement)) return drawn
+  const { Box } = ui
+  return <Box flexDirection="row" justifyContent="center"><Box flexDirection="column" width={colsOf(p)}>{drawn}</Box></Box>
 }
 
 /** The Game Menu pane: the screen it shows now. */
@@ -95,18 +119,18 @@ export function registerScreens(on: On, _deps: Deps): void {
   on('ui.open', { id: 'hb-menu' }, async ($, e, next) => {
     const t = hookIn()
     await setScreens($, { menu: 'menu', said: null })
-    return hookOut(t, 'ui.open menu', await below(t, next({ ...e, focus: true, closeOnEscape: true })))
+    return hookOut(t, 'ui.open menu', await below(t, next({ ...e, ...(await seat($, e.placement)) })))
   }).catch(($, e, next) => (noteCaught('ui.open menu', next.error), next(e)))
   on('ui.open', { id: 'hb-options' }, async ($, e, next) => {
     const t = hookIn()
     await setScreens($, { page: 'options', said: null })
-    return hookOut(t, 'ui.open options', await below(t, next({ ...e, focus: true, closeOnEscape: true })))
+    return hookOut(t, 'ui.open options', await below(t, next({ ...e, ...(await seat($, e.placement)) })))
   }).catch(($, e, next) => (noteCaught('ui.open options', next.error), next(e)))
   // the house designer (/hb house): it starts from this session's house as it is
   on('ui.open', { id: 'hb-house' }, async ($, e, next) => {
     const t = hookIn()
     await startEdit($)
-    return hookOut(t, 'ui.open house', await below(t, next({ ...e, focus: true, closeOnEscape: true })))
+    return hookOut(t, 'ui.open house', await below(t, next({ ...e, ...(await seat($, e.placement)) })))
   }).catch(($, e, next) => (noteCaught('ui.open house', next.error), next(e)))
   on('ui.open', { id: 'hb-lab' }, async ($, e, next) => {
     const t = hookIn()
@@ -201,19 +225,19 @@ export function registerScreens(on: On, _deps: Deps): void {
     if (e.surface !== 'desktop') return next(e)
     const t = hookIn()
     const ui: Ui = $.ui.resolve(e)
-    return hookOut(t, 'ui.render menu', await menuPane($, await siteOf($, ui, e.props.bodyColumns)))
+    return hookOut(t, 'ui.render menu', middle(ui, e.props, await menuPane($, await siteOf($, ui, colsOf(e.props)))))
   }).catch(($, e, next) => (noteCaught('ui.render menu', next.error), next(e)))
   on('ui.render', { component: 'Pane', requestId: 'hb-options', surface: 'desktop' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
     const t = hookIn()
     const ui: Ui = $.ui.resolve(e)
-    return hookOut(t, 'ui.render options', await drawOptions($, await siteOf($, ui, e.props.bodyColumns), 'hb-options'))
+    return hookOut(t, 'ui.render options', middle(ui, e.props, await drawOptions($, await siteOf($, ui, colsOf(e.props)), 'hb-options')))
   }).catch(($, e, next) => (noteCaught('ui.render options', next.error), next(e)))
   on('ui.render', { component: 'Pane', requestId: 'hb-house', surface: 'desktop' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
     const t = hookIn()
     const ui: Ui = $.ui.resolve(e)
-    return hookOut(t, 'ui.render house', await drawHouseDesigner($, { ui, cols: e.props.bodyColumns }))
+    return hookOut(t, 'ui.render house', middle(ui, e.props, await drawHouseDesigner($, { ui, cols: colsOf(e.props) })))
   }).catch(($, e, next) => (noteCaught('ui.render house', next.error), next(e)))
   on('ui.render', { component: 'Pane', requestId: 'hb-lab', surface: 'desktop' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)

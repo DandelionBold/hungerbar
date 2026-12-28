@@ -21,11 +21,12 @@ import { OPTION_TITLES } from './look/screens.js'
 import type { GamePage } from './look/screens.js'
 import { applyAction, daysOpen, rowOf, setOption, textureChoices } from './options.ts'
 import type { Options } from './options.ts'
-import { changeWords, GAME_FOLDER, LOOKS, overlayLook, overlayMore, overlaySections } from './overlay-pages.ts'
+import { changeWords, gameFolderHere, keyWords, LOOKS, overlayLook, overlayMore, overlaySections } from './overlay-pages.ts'
 import type { OverlaySection } from './overlay-pages.ts'
 import { GAME_MENU } from './overlay-game.ts'
 import { snowLine, snowLines } from './overlay-snow.ts'
-import { endProgram, hearProgram, overlayBroken, overlayCan, overlayHere, overlayProgram, setKeyTaken, setOverlayBroken, startProgram, tellProgram } from './overlay-run.ts'
+import { addAddon, dropAddon, freshAddon } from './overlay-gnome.ts'
+import { endProgram, hearProgram, menuAddon, overlayBroken, overlayCan, overlayHere, overlayProgram, setAddon, setKeyInstead, setKeyTaken, setOverlayBroken, startProgram, systemName, tellProgram } from './overlay-run.ts'
 import type { OverlayLine } from './overlay-run.ts'
 import { screenPage } from './overlay-facts.ts'
 import { isScreen, itemKey, presetOf, SCREEN_PAGES } from './overlay-screens.ts'
@@ -110,6 +111,8 @@ export function resetOverlay(): void {
   startedAt = shortLives = 0
   starting = null
   setKeyTaken(null)
+  setKeyInstead(null)
+  setAddon(null)
   setOverlayBroken(null)
   resetUpdate()
 }
@@ -250,7 +253,7 @@ async function sendPages($: EngineInterface, read: readonly ScreenPage[] = []): 
   if (more) lines.push(more)
   for (const s of all) add(s.id, s)
   // (where each row is in the game's own menu never changes; which look is in use may, with the menu open)
-  add('game', { t: 'game', pages: GAME_MENU })
+  add('game', { t: 'game', pages: menuAddon() ? WITH_ADDON : GAME_MENU })
   add('style', { t: 'style', game: o.menuStyle !== 'side' })
   // (nothing is said of the snow on a day without any)
   const snow = snowLine(o, await $.clock.now(), (await showing($)) !== null)
@@ -386,6 +389,8 @@ async function hear($: EngineInterface, m: OverlayLine): Promise<void> {
       return
     case 'name': return keepName($, { ...called, seen: m.name ?? '' })
     case 'taken': return takenKey($, m.key ?? '')
+    case 'eyes': return seenBy($, m.kind ?? '', m.addon === true)
+    case 'instead': return otherKey($, m.key ?? '')
     case 'free':
       setKeyTaken(null)
       return putSeat($, ({ taken: _t, ...s }) => s)
@@ -506,7 +511,8 @@ export function atSession($: EngineInterface, sure: boolean): void {
       if (!sure && !told && !seen) return
       if (!(await running($))) return
     }
-    await sendKey($, key, sure)
+    // (a Mac's program cannot read which session the window shows: this one's bar on the screen says it)
+    await sendKey($, key, sure || systemName() === 'macos')
   })
 }
 
@@ -523,6 +529,36 @@ async function inFront($: EngineInterface, name: string, mine: boolean): Promise
   const by = mine ? await $.session.id() : null
   await putSeat($, (s) => (!mine && s.name === name && s.by !== null ? s : { ...s, name, by }))
 }
+/** A Mac that gives no program a key with Option alone: Control goes with it, which is said once. */
+const TOLD_KEY = 'menu-key-told-v1'
+async function otherKey($: EngineInterface, key: string): Promise<void> {
+  setKeyInstead(key)
+  if (isOpen) await sendPages($)
+  if ((await $.store.get(TOLD_KEY)) === key) return
+  await $.store.set(TOLD_KEY, key)
+  await noticeToast($, `${keyWords(key)} opens the menu`, 'This Mac keeps the shorter one for typing')
+}
+/** Linux says how it can see Claude's window. On GNOME that takes one step of the person's, which is said once. */
+async function seenBy($: EngineInterface, kind: string, wants: boolean): Promise<void> {
+  setAddon(kind === 'gnome' ? 'in' : wants ? 'ask' : null)
+  if (kind === 'gnome') return freshAddon($)
+  if (!wants || (await $.store.get(TOLD_KEY)) === 'addon') return
+  await $.store.set(TOLD_KEY, 'addon')
+  await noticeToast($, 'One step for the menu\'s key', 'Type /hb: Options, Controls, Set Up Alt+E')
+}
+/** The button of that step: puts the extension in, or takes it out. */
+async function addonAct($: EngineInterface): Promise<void> {
+  const say = async (title: string, text: string) => { if (token) await tellProgram($, token, [{ t: 'toast', title, text }]) }
+  const was = menuAddon()
+  try {
+    await (was === 'in' ? dropAddon($) : addAddon($))
+    await say(was === 'in' ? 'Taken out' : 'Almost there', 'Log out and in once')
+  } catch (e) {
+    await say('That did not work', String((e as Error)?.message ?? e).slice(0, 120))
+  }
+}
+/** The game's own menu with that step in it, under the key. */
+const WITH_ADDON = GAME_MENU.map((p) => (p.id !== 'controls' || !('items' in p) ? p : { ...p, items: [...p.items, { id: 'menuAddon', label: 'Set Up Alt+E...', wide: true }] })) as typeof GAME_MENU
 async function takenKey($: EngineInterface, key: string): Promise<void> {
   if (key !== keyIs) return
   setKeyTaken(key)
@@ -629,7 +665,7 @@ const PANES_OF = {
 /** The pictures from the person's own game: the folder as typed, %APPDATA% put in. The answer is said in the menu. */
 async function getPictures($: EngineInterface, typed: string): Promise<void> {
   const say = async (title: string, text: string) => { if (token) await tellProgram($, token, [{ t: 'toast', title, text }]) }
-  const from = (typed.trim() || GAME_FOLDER).replace(/%APPDATA%/i, () => 'APPDATA')
+  const from = (typed.trim() || gameFolderHere()).replace(/%APPDATA%/i, () => 'APPDATA')
   const home = /^APPDATA/.test(from) ? await $.env.get('APPDATA') : ''
   const path = /^APPDATA/.test(from) ? (home ?? '') + from.slice(7) : from
   await say('One moment', 'Getting the pictures from your game...')
@@ -681,6 +717,7 @@ async function act($: EngineInterface, id: string, m: OverlayLine): Promise<void
       await show($, (await showing($)) === 'christmas' ? null : 'christmas')
       return tell($, 'open')
     case 'status.lab': return void (await openLab($))
+    case 'menuAddon': return addonAct($)
     case 'importTextures': return getPictures($, m.text ?? '')
     // (not waited for: it asks GitHub, or gets the new one)
     case 'update': return later(() => pressUpdate($, VERSION, () => later(() => tell($, 'update'))))

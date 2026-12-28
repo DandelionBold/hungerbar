@@ -111,6 +111,16 @@ export async function answerLab($: EngineInterface, which: LabKey, works: boolea
 }
 
 /** A press on one of experiment 7's buttons: says which one the app sent. */
+/** Test 15: the Game Menu, asking the app for its whole window (a place the caller names stays: index.tsx seat). */
+async function openWhole($: EngineInterface): Promise<void> {
+  try {
+    const r = await $.ui.open({ id: 'hb-menu', title: 'Game Menu', placement: 'full' })
+    if (!r.isPlaced) await say($, LAB_ID, `15: not shown here (${r.reason}).`)
+  } catch (e) {
+    await say($, LAB_ID, `15: ${String((e as Error)?.message ?? e)}`)
+  }
+}
+
 async function pressed($: EngineInterface, name: string): Promise<void> {
   await say($, LAB_ID, `Pressed: ${name}.`)
 }
@@ -507,6 +517,13 @@ export async function drawLab($: EngineInterface, site: Site): Promise<RenderEle
           <Button key="lab-14-no" onPress={() => void answerLab($, LAB_BOXES, false)}>14 does not</Button>
         </Box>
         <Text key="lab-found-14" dimColor>{`Test 14 so far: ${answerWords(LAB_BOXES, a[LAB_BOXES])}${messageBoxesRefused() ? `; your app refused them (${messageBoxesRefused()})` : ''}`}</Text>
+      </Box>
+
+      <Box flexDirection="column">
+        {line('15', 'The menu over the whole window without the Windows program (as on macOS and Linux). Press it: the Game Menu should cover the chat, and Esc should close it.')}
+        <Box flexDirection="row" columnGap={1}>
+          <Button key="lab-15-full" variant="primary" onPress={() => void openWhole($)}>Open the Game Menu over the window</Button>
+        </Box>
       </Box>
 
       <Box flexDirection="column" gap={1}>

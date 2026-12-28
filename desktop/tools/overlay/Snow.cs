@@ -141,8 +141,8 @@ namespace HungerbarOverlay
             f.Floor = true;
             Measure(said, f);
             for (int i = 0; i < f.Cap.Length; i++) f.Cap[i] = 1;
-            // what stood on a button goes with it; what lost it, or its room, falls
-            foreach (Body t in d.Things)
+            // what stood on a button goes with it; what lost it, or its room, falls (which may take one away: a copy is walked)
+            foreach (Body t in new List<Body>(d.Things))
             {
                 if (!t.Rest || t.Under != null || t.Kind > 1) continue;
                 Bank b = On(d, t);

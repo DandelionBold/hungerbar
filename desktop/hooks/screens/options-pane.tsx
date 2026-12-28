@@ -17,6 +17,7 @@ import type { OptionFacts, OptionRow, Options } from '../options.ts'
 import type { TexState } from '../textures.ts'
 import { readScreens, say, setScreens } from './act.ts'
 import type { HbScreens } from './act.ts'
+import { systemName } from '../overlay-run.ts'
 import { closePane, picture, saidLine } from './parts.tsx'
 import type { Site } from './parts.tsx'
 
@@ -159,6 +160,10 @@ function buttonParts($: EngineInterface, site: Site, where: Where, page: GamePag
   )
 }
 
+/** Where the game keeps its files on this system, shown in the empty field. */
+export const gameFolder = (on: string = systemName()): string =>
+  on === 'macos' ? '~/Library/Application Support/minecraft' : on === 'linux' ? '~/.minecraft' : 'C:\\Users\\you\\AppData\\Roaming\\.minecraft'
+
 /** The import part of the packs page: its tip, the folder Input and the Import button. */
 function importParts($: EngineInterface, site: Site, where: Where, s: HbScreens, b: GameButton): RenderElement {
   const { Box, Button, Input, Text } = site.ui
@@ -166,7 +171,7 @@ function importParts($: EngineInterface, site: Site, where: Where, s: HbScreens,
     <Box key="row-import" flexDirection="column" gap={1}>
       <Text dimColor>{b.tip}.</Text>
       <Box flexDirection="row" gap={1}>
-        <Input key="tex-path" label="Your game's folder or .jar" placeholder="C:\Users\you\AppData\Roaming\.minecraft" value={s.importPath} onInput={(v) => void typePath($, v)} onSubmit={(v) => void doImport($, where, v)} />
+        <Input key="tex-path" label="Your game's folder or .jar" placeholder={gameFolder()} value={s.importPath} onInput={(v) => void typePath($, v)} onSubmit={(v) => void doImport($, where, v)} />
         <Button key="tex-import" variant="primary" onPress={() => void doImport($, where)}>Import</Button>
       </Box>
     </Box>

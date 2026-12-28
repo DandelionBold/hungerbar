@@ -238,7 +238,7 @@ test('Options: every button of every page can be pressed: each value row steps o
         await ui.press({ key: `opt-${b.id}` })
         const after = await label(ui, `opt-${b.id}`)
         // stepped, or left as it was with the reason said on the page
-        if (after === before) expect(await texts(ui)).toMatch(/Only on Windows|import them first|run \/hb probe first|Numbers are OFF|hotbar is hidden|Motion is Still|nothing else to choose/)
+        if (after === before) expect(await texts(ui)).toMatch(/Only where its small program can run|import them first|run \/hb probe first|Numbers are OFF|hotbar is hidden|Motion is Still|nothing else to choose/)
       } else if (b.kind === 'opens') {
         await ui.press({ key: `opt-${b.id}` })
         await visit(b.opens!)
