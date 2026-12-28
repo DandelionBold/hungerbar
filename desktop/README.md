@@ -99,7 +99,7 @@ Install asks about a few options, or takes their defaults. You can change all of
 
 ### Update
 
-**In the menu, on Windows.** Open Credits and press the small square button beside The Code (in the side list: Credits > Updates). It asks GitHub for the newest version number and says what it found. When there is a newer one, press again: it runs the two commands below for you. It does neither by itself, only when you press. A copy that runs from a folder of your own is left alone; then the button opens the releases on GitHub.
+**In the menu.** Open Credits and press the small square button beside The Code (in the side list: Credits > Updates). It asks GitHub for the newest version number and says what it found. When there is a newer one, press again: it runs the two commands below for you. It does neither by itself, only when you press. A copy that runs from a folder of your own is left alone; then the button opens the releases on GitHub.
 
 **In a terminal.**
 
@@ -112,11 +112,22 @@ Then start a new session. Your options, houses and worlds stay.
 
 ### Uninstall
 
-`/hb off` turns the mod off and gives the app its own colours back. To remove it:
+`/hb off` turns the mod off and gives the app its own colours back.
+
+**On Ubuntu and others with GNOME, first type `/hb setup remove`**, if you set up the menu's key there. Uninstalling the mod does not do that for you.
+
+To remove the mod:
 
 ```bash
 claude plugin uninstall hungerbar@hungerbar
 claude plugin marketplace remove hungerbar
+```
+
+Uninstalled already, and the GNOME extension is still there? Alone it does nothing. This takes it out:
+
+```bash
+gnome-extensions disable hungerbar@dandelionbold.github.io
+gnome-extensions uninstall hungerbar@dandelionbold.github.io
 ```
 
 If you imported pictures from your own Minecraft, they stay in the cache folder named under "Textures: Minecraft". Delete them there.
@@ -132,7 +143,7 @@ The mod reads the files the terminal Hungerbar writes (`limits.json`, `usage.jso
 ## First steps
 
 1. Look above the prompt: the band is there.
-2. Type `/hb`, or on Windows press `Alt+E`. On Windows the game's own menu opens over the window (Options > Menu makes it a list at the side, with a search field). Elsewhere the Game Menu opens beside the chat.
+2. Type `/hb`, or press `Alt+E` (`Option+E` on a Mac; on Ubuntu after one step, see "Linux and Mac"). The game's own menu opens over the window (Options > Menu makes it a list at the side, with a search field). Where that cannot be, the Game Menu opens beside the chat.
 3. The hearts and the food are dark until the app reports your usage. That comes with the first replies of the session.
 4. To read what a part of the band means, point at it. `/hb status` and Debug in the Game Menu spell out every figure too.
 5. No band at all? This session may have started before you installed the mod: start a new one. `claude plugin list` says whether hungerbar is installed and enabled. If `/hb` answers, run `/hb status`: it says what is drawn and why not.
@@ -154,7 +165,7 @@ A click that did nothing? `/hb status all` says what the mod saw of your clicks:
 
 | Command | What it does |
 |---|---|
-| `/hb` or `/hb menu` | Opens the menu. On Windows it is over the window, as the game's Esc menu or as a list at the side ("The screens" below). Elsewhere it is the Game Menu, as a pane: Back to Game, Inventory, Statistics, Debug, Options... and World Options.... Esc closes it. |
+| `/hb` or `/hb menu` | Opens the menu: over the window, as the game's Esc menu or as a list at the side ("The screens" below). Where that cannot be, it is the Game Menu, as a pane: Back to Game, Inventory, Statistics, Debug, Options... and World Options.... Esc closes it. |
 | `/hb status` | Says in words what the band shows, where Steve's world is drawn, whether Hover and click is on, why the band failed if it did, the speed line (below), and the mod's folder. |
 | `/hb status all` | The same, then more: every kind of hook timed, the prompts seen and counted, the helpers, the theme, and the raw readings as data. |
 | `/hb options` | Opens Options, drawn as the game's Options screen. |
@@ -167,9 +178,10 @@ A click that did nothing? `/hb status all` says what the mod saw of your clicks:
 | `/hb pointer on`, `/hb pointer off` | Turns Hover and click on or off. `/hb pointer` alone says which it is. |
 | `/hb textures` | Says which pictures are in use. |
 | `/hb textures import <folder or .jar> [extra folder]` | Reads the pictures from your own Minecraft. See "Textures: Minecraft" below. |
+| `/hb setup` | Ubuntu and others with GNOME: the one step that puts the menu over Claude and gives it its key. See "Linux and Mac" below. `/hb setup remove` takes it out. |
 | `/hb seed <words>` | Sets the world's seed (it picks the tree and the flowers). `/hb seed off` goes back to the session's own. `/hb seed` alone says which is in use. |
-| `/hb credits` | Who made Hungerbar, and his links: a page of the menu on Windows, text elsewhere. |
-| `/hb house` | Opens the house designer: on Windows a page of the menu, elsewhere beside the chat. In the terminal, or where the pane cannot open, it says this session's house, how much of it is built, and the default. |
+| `/hb credits` | Who made Hungerbar, and his links: a page of the menu, or text where the menu cannot be over the window. |
+| `/hb house` | Opens the house designer: a page of the menu, or beside the chat where the menu cannot be over the window. In the terminal, or where the pane cannot open, it says this session's house, how much of it is built, and the default. |
 | `/hb house <code> [default]` | Sets this session's house from a code; with `default` it is also the default for new sessions. See "Steve's house" below. |
 | `/hb house default [<code>]` | Makes this session's house, or the code, the default for new sessions. |
 | `/hb house use-default` | This session builds the default from its first block. |
@@ -204,7 +216,7 @@ The band, the world behind the chat, the spinner's heart and the tool icons are 
 
 ## The screens
 
-On Windows, `/hb` opens **the Game Menu over the whole window**, as the game's Esc key does: Back to Game, Inventory, Statistics, Steve's House, Debug, Options... and World Options.... The Options have the game's pages of stone buttons and sliders (Skin Customization, Special Days, Video Settings, Controls, Hearts and Bars, Chat Settings, Resource Packs, Accessibility Settings, World Options, Credits & Attribution). A press goes to the next value, Shift and a press to the one before, and pointing at a button says what it does. Esc or Done goes back one page. Ctrl+Z takes back the last change.
+`/hb` opens **the Game Menu over the whole window**, as the game's Esc key does: Back to Game, Inventory, Statistics, Steve's House, Debug, Options... and World Options.... The Options have the game's pages of stone buttons and sliders (Skin Customization, Special Days, Video Settings, Controls, Hearts and Bars, Chat Settings, Resource Packs, Accessibility Settings, World Options, Credits & Attribution). A press goes to the next value, Shift and a press to the one before, and pointing at a button says what it does. Esc or Done goes back one page. Ctrl+Z takes back the last change.
 
 **The other look: a list at the side.** Options > Menu > Side List shows the same menu as a panel at the side of the window, so you watch your chat and Steve's world change while you choose:
 
@@ -220,15 +232,33 @@ On Windows, `/hb` opens **the Game Menu over the whole window**, as the game's E
 - **Credits** has who made it, his links and the code, and the credits that roll up the screen. A link opens in your browser, and his mail in your mail program, only when you press it. The small square button beside The Code looks for a newer Hungerbar: one press asks GitHub, a second one gets it (see "Update").
 - The arrow button moves the menu to the other side, and it stays there next time. Esc, Done, or a click beside the menu closes it. It closes by itself when Claude asks you something.
 
-A small program draws it. Its source is in the mod's `tools/overlay` folder, and your own Windows makes it the first time (kept in `%LOCALAPPDATA%\hungerbar\overlay`); nothing is downloaded for it, and it never touches Claude's window. The menu goes online for one thing only, and only when you press its button: the update button in Credits asks GitHub for one small file, to read the newest version number in it, and a second press gets that version (see "Update"). It reads one thing of it: its title, which says the session you are looking at. The mod keeps that one name on this PC, with its settings, so your sessions know which of them the key is for; it goes nowhere else. More > Open this menu > Beside the chat goes back to the game's screens as panes, which are also used wherever the program cannot run.
+A small program draws it. On Windows its source is in the mod's `tools/overlay` folder, and your own Windows makes it the first time (kept in `%LOCALAPPDATA%\hungerbar\overlay`); for the others see "Linux and Mac" below; nothing is downloaded for it, and it never touches Claude's window. The menu goes online for one thing only, and only when you press its button: the update button in Credits asks GitHub for one small file, to read the newest version number in it, and a second press gets that version (see "Update"). It reads one thing of it: its title, which says the session you are looking at. The mod keeps that one name on this PC, with its settings, so your sessions know which of them the key is for; it goes nowhere else. More > Open this menu > Beside the chat goes back to the game's screens as panes, which are also used wherever the program cannot run.
 
-**One key.** On Windows, `Alt+E` opens the menu and closes it. Pick another key, or Off, in Options > Controls > Open Menu (in the side list: More > Key for this menu): `Alt+E`, `Alt+M`, `Alt+H` or `Ctrl+Shift+H`.
+**One key.** `Alt+E` (`Option+E` on a Mac) opens the menu and closes it. Pick another key, or Off, in Options > Controls > Open Menu (in the side list: More > Key for this menu): `Alt+E`, `Alt+M`, `Alt+H` or `Ctrl+Shift+H`.
 
 - It works only while Claude is in front. In every other app the key is that app's own.
-- There is no keyboard hook: Windows hands the small program this one key, and no other key ever reaches it.
+- There is no keyboard hook: the system hands the small program this one key, and no other key ever reaches it.
 - The key opens the menu of the session you are looking at. A session needs a name for that: a new one gets the key after its second prompt, or as soon as you point at its hearts. `/hb` always works.
 - If another program has the key already, a note says so once, and so does the row in Controls.
 - For this, one small program waits in the background (about 12 MB, and no work at all until the key is pressed). With the key Off it starts at `/hb` only, and ends after 10 minutes of rest.
+
+### Linux and Mac
+
+The menu over the window is new there (since 1.9.1). Its source is in the mod's `tools/menu` folder.
+
+| Your desktop | What it needs | The key |
+|---|---|---|
+| **GNOME** (Ubuntu, Fedora and others) | gjs and GTK 3, and one step: type `/hb setup`, or press Options > Controls > Set Up Alt+E... Then log out of your computer and in once. | After that step |
+| **KDE Plasma** | gjs and GTK 3 | Yes |
+| **Any desktop on X11** (Linux Mint and others) | gjs (Mint has its own, cjs), GTK 3 and Python 3 | Yes |
+| **Other Wayland desktops** | gjs and GTK 3. The menu fills the screen. | No: type `/hb` |
+| **Mac** | Apple's Command Line Tools (`xcode-select --install`): your Mac makes the program the first time. | `Option+E`, or `Control+Option+E` where macOS keeps the shorter one. Hungerbar says so once. |
+
+On Ubuntu, Debian and Mint, `sudo apt install gjs gir1.2-gtk-3.0` gets the two that Linux needs.
+
+**Why the step on GNOME.** There, only an extension of the desktop may put a window over another program's or wait for a key. So `/hb setup` writes Hungerbar's own small one (two files, in `~/.local/share/gnome-shell/extensions/hungerbar@dandelionbold.github.io`) and turns it on. It never does so by itself, because this is your desktop and not Claude. GNOME reads new extensions only when you log in. The same button then says Remove Alt+E..., and asks before it takes the extension out; `/hb setup remove` does the same.
+
+**It does not open?** `/hb status all` has a line "menu over the window" that says why.
 
 As panes, the screens are the game's own, and `/hb` opens the Game Menu. With Menu buttons ON in Options, three small buttons under the band (Menu, Statistics, Options) open them too, and with Hover and click ON, a click on the band does.
 
@@ -245,7 +275,7 @@ A small scoreboard can also sit in a corner of the window (`/hb widget`).
 
 ## Options
 
-On Windows they are the pages of the menu above. What follows is the same options as panes. Open them with `/hb options`, or Options... in the Game Menu. They are the game's own Options screens: the picture is the whole screen as the game draws it, with the values in use, and under it the same buttons as the app's own, in the same order and words. As in the game, every option is a button that reads "Name: Value". Each press steps to the next value, and the change shows at once. A button that ends in "..." opens its page, and Done goes back a page. Every option has a one-line tip beside it. An option that cannot be used on this PC is dimmed and says why. The game's buttons with nothing of Hungerbar's behind them (Music & Sounds, Telemetry Data, Credits & Attribution, Key Binds) are greyed out.
+They are the pages of the menu above. What follows is the same options as panes. Open them with `/hb options`, or Options... in the Game Menu. They are the game's own Options screens: the picture is the whole screen as the game draws it, with the values in use, and under it the same buttons as the app's own, in the same order and words. As in the game, every option is a button that reads "Name: Value". Each press steps to the next value, and the change shows at once. A button that ends in "..." opens its page, and Done goes back a page. Every option has a one-line tip beside it. An option that cannot be used on this PC is dimmed and says why. The game's buttons with nothing of Hungerbar's behind them (Music & Sounds, Telemetry Data, Credits & Attribution, Key Binds) are greyed out.
 
 Each option sits on the page where the game keeps the same kind of thing. The defaults are meant to be good enough that you never need to open Options.
 
@@ -257,7 +287,7 @@ Your options are the same in every session. A change made in one session reaches
 | **Online...** | Low hearts at and Low food at: 10, 20 or 30%. Low food at only decides when the boss bar shows (Boss bar: When low). Cache time: 5 minutes or 1 hour. Stale after: 5, 15 or 60 minutes. Statistics tab: each reading on or off. |
 | **Skin Customization...** | Steve, the name tag over him, and the operator's look (Gold, [OP] tag or OFF). |
 | **Video Settings...** | Display: GUI Scale (the size: 2x, 3x or Auto; 3x needs a window at least 726 px wide), Band (Compact or Full), Place (Band, Corner widget or Both). Quality & Performance: Ground (World, Dirt or Plain), Bar glass (how dark the glass behind the HUD is with the world behind the chat: 40% at first; at 0% there is no glass, and you see whatever flies or walks past as clearly as beside the chat. The app's own box there cannot be made clear, so the bar covers it with the same piece of the world), Clouds, World Scale (Far or Near), Chat look (the game's chat: black glass at 50%, the world sharp behind it, the default; frosted brown; solid brown; Game grey, the game's container grey, for the app in light mode; or Black boxes, no glass and a black box at 50% behind each message and tool row, for dark mode), Colours (Minecraft, Grey or the app's own), Behind chat (World, the default, Dirt or OFF), Veil (how solid the glass is over what is behind the chat; a Chat look sets it, and Colours). Preferences: each part of the HUD on or off, Boss bar (Always, When low or OFF), Other model's bar, Pull request (after the branch, above it, or OFF), Numbers (OFF at first) and each number on its own, Level number (Compactions or Context %). |
-| **Controls...** | Mouse Settings...: Hover and click (ON at first) and Tooltips. Menu buttons under the band (OFF at first). Click hint. Where the menu opens, its look, and the key that opens it (Windows). |
+| **Controls...** | Mouse Settings...: Hover and click (ON at first) and Tooltips. Menu buttons under the band (OFF at first). Click hint. Where the menu opens, its look, and the key that opens it. On GNOME also Set Up Alt+E... |
 | **Language...** | Death screen words: You Died! or plain words. |
 | **Chat Settings...** | News line. Tool icons in the chat. Footer line. Spinner mark. |
 | **Resource Packs...** | Set: Minecraft or Ours. Each piece (hearts, food, air, hotbar, items, blocks, mobs and the rest): Minecraft or Ours. Import from my game. Use all Minecraft. Use all ours. |
@@ -272,7 +302,7 @@ Options are kept per person in the mod's own storage. The options asked at insta
 
 Steve can build a house in his world, one block for each edit Claude makes, bottom row first, as a player builds. Every block comes from his inventory, and the design's planks, logs and door are of his own tree's wood (birch in a birch world), as a player builds with the wood he has: a block his world cannot give him waits, and `/hb house` says why.
 
-**The designer.** Type `/hb house`. On Windows it is the House page of the menu (see "The screens"). Elsewhere the designer opens beside the chat. Its picture borrows the game's loom (Minecraft has no house designer): the blocks on the loom's list, the house small in the banner's box, and the front of the house, 7 blocks wide and 5 high. Blocks this session has built are solid; the rest are pale. Press a square (the 35 buttons laid out like the front; in a narrow pane, a column and a row), then a block to paint it. The presets are Starter hut, Cottage, Stone house, Tower and Empty. "Only blocks he holds" lists only what Steve has, with how many. Nothing is kept until you press:
+**The designer.** Type `/hb house`. It is the House page of the menu (see "The screens"). Where the menu cannot be over the window, the designer opens beside the chat. Its picture borrows the game's loom (Minecraft has no house designer): the blocks on the loom's list, the house small in the banner's box, and the front of the house, 7 blocks wide and 5 high. Blocks this session has built are solid; the rest are pale. Press a square (the 35 buttons laid out like the front; in a narrow pane, a column and a row), then a block to paint it. The presets are Starter hut, Cottage, Stone house, Tower and Empty. "Only blocks he holds" lists only what Steve has, with how many. Nothing is kept until you press:
 
 - **This session only**: Steve builds it here from its first block; what he built comes down and goes back to him.
 - **Make default**: new sessions start from it. A session that placed no block yet takes it at once; one that placed blocks keeps its house.

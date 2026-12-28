@@ -72,7 +72,7 @@ Point at any part and it tells you what it is, with the number.
 
 ![Four pages of the menu: the Game Menu, the Options, Steve's House with its drawing board, and Steve's inventory](docs/media/desktop-menu.png)
 
-Type `/hb`, or press `Alt+E` on Windows. On Windows it is the game's own menu, over the whole window; on macOS and Linux it opens beside the chat. Everything can be changed there: how big the bar is and how much you see through it, the world, the time of day, how much moves, or only the bar and nothing else.
+Type `/hb`, or press `Alt+E` (`Option+E` on a Mac). It is the game's own menu, over Claude's window. On Ubuntu it needs [one step first](#set-it-up-on-linux-or-a-mac). Everything can be changed there: how big the bar is and how much you see through it, the world, the time of day, how much moves, or only the bar and nothing else.
 
 ### Special days
 
@@ -107,9 +107,25 @@ claude plugin install hungerbar@hungerbar
 Then start a new session in a Code tab and send it a message. It does not need the terminal version, and the terminal version does not need it.
 
 - **It looks best in a wide window.** Under about 1,400 px the chat covers most of the world. There, type `/hb` and pick Options > Video Settings > Behind Chat: Dirt: Steve then works in the band above the prompt.
-- **It is built and used on Windows.** Its tests also run on macOS and Linux. If something looks wrong there, [tell me](https://github.com/DandelionBold/hungerbar/issues).
+- **It is built and used on Windows.** The menu over Claude's window is new on Linux and Mac (since 1.9.1). If something looks wrong there, [tell me](https://github.com/DandelionBold/hungerbar/issues).
 - **To update it:** `claude plugin marketplace update hungerbar`, then `claude plugin update hungerbar@hungerbar`.
-- **To remove it:** `/hb off` in a session, then `claude plugin uninstall hungerbar@hungerbar`.
+- **To remove it:** `/hb off` in a session, then `claude plugin uninstall hungerbar@hungerbar`. On Ubuntu, type `/hb setup remove` before that.
+
+#### Set it up on Linux or a Mac
+
+On Windows there is nothing to set up.
+
+**Ubuntu, Fedora and others with GNOME.** GNOME lets only its own extensions put a window over another one or wait for a key, so this takes one step, once:
+
+1. In a Code tab, type `/hb setup`. (Or press **Set Up Alt+E...** in the menu, under **Options** > **Controls**.)
+2. Log out of your computer and in again. GNOME reads new extensions only then.
+3. Press `Alt+E` in Claude.
+
+If `/hb setup` says that gjs is missing, type `sudo apt install gjs gir1.2-gtk-3.0` in a terminal, then `/hb setup` again. `/hb setup` adds one small extension of Hungerbar's own to your desktop. `/hb setup remove` takes it out.
+
+**Other Linux desktops.** KDE Plasma and desktops that run on X11 need no step, only gjs and GTK 3 (the line above, or your system's own names for them). On other Wayland desktops `/hb` opens the menu over the whole screen, and there is no key.
+
+**Mac.** The menu is made on your Mac the first time, with Apple's Command Line Tools. If you do not have them, type `xcode-select --install` in Terminal. Some Macs keep `Option+E` for typing; then it is `Control+Option+E`, and Hungerbar says so.
 
 [desktop/README.md](desktop/README.md) has everything it shows, every command and every option.
 
