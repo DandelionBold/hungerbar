@@ -33,7 +33,7 @@ export type OptionRow = {
   wide?: boolean
 }
 /** What the mod knows about this PC. */
-export type OptionFacts = { pack?: boolean; probeToolRow?: boolean; overlay?: boolean; packLabel?: string; packCount?: number; keyTaken?: string | null }
+export type OptionFacts = { pack?: boolean; probeToolRow?: boolean; overlay?: boolean; packLabel?: string; packCount?: number; keyTaken?: string | null; menuAddon?: 'ask' | 'in' }
 /** Another program on this PC has the menu's key (facts.keyTaken: the key it was), and the words for it. */
 export function keyIsTaken(values: Readonly<Record<string, unknown>>, facts: OptionFacts | null | undefined): boolean
 export const KEY_TAKEN: string
@@ -77,7 +77,7 @@ export function options(scale?: number, hover?: string): string
 /** the game's own Options screens. */
 export type GamePage = 'options' | 'online' | 'skin' | 'video' | 'controls' | 'mouse' | 'language' | 'chat' | 'packs' | 'access' | 'worldOptions'
 /** A row key | a heading | a row under the game's word for it | a "..." button | a greyed-out button of the game's. */
-export type GameItem = string | { group: string } | { key: string; label?: string; wide?: boolean } | { opens: GamePage; label: string; tip: string } | { grey: string; label: string; why: string }
+export type GameItem = string | { group: string } | { key: string; label?: string; wide?: boolean } | { opens: GamePage; label: string; tip: string } | { grey: string; label: string; why: string } | { act: string; label: string; tip: string; wide?: boolean }
 export type GamePageSpec = {
   title: string
   /** Where Done goes: a page, 'menu' (the Game Menu), or null (the main page: out of Options). */
@@ -93,12 +93,13 @@ export type GamePageSpec = {
 }
 export const GAME_PAGES: Readonly<Record<GamePage, GamePageSpec>>
 export const GAME_PAGE_IDS: readonly GamePage[]
+export const ADDON_STEP: Readonly<Record<'ask' | 'in', { label: string; tip: string }>>
 export function rowByKey(key: string): OptionRow | null
 export function pageItems(page: GamePage): readonly GameItem[]
 /** One button of a game page, where the picture draws it. */
 export type GameButton = {
   id: string
-  kind: 'row' | 'opens' | 'grey' | 'reset' | 'done'
+  kind: 'row' | 'opens' | 'grey' | 'act' | 'reset' | 'done'
   label: string
   tip: string
   x: number

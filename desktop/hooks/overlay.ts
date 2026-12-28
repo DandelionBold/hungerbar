@@ -17,7 +17,7 @@ import { getUserConfig, importFrom, note, noticeToast, openPane, optionFacts, PA
 import { MAKER } from './credits.ts'
 import { heldWrote } from './held.ts'
 import * as K from './look/kit.js'
-import { OPTION_TITLES } from './look/screens.js'
+import { ADDON_STEP, OPTION_TITLES } from './look/screens.js'
 import type { GamePage } from './look/screens.js'
 import { applyAction, daysOpen, rowOf, setOption, textureChoices } from './options.ts'
 import type { Options } from './options.ts'
@@ -25,7 +25,7 @@ import { changeWords, gameFolderHere, keyWords, LOOKS, overlayLook, overlayMore,
 import type { OverlaySection } from './overlay-pages.ts'
 import { GAME_MENU } from './overlay-game.ts'
 import { snowLine, snowLines } from './overlay-snow.ts'
-import { addAddon, dropAddon, freshAddon } from './overlay-gnome.ts'
+import { addonStep, freshAddon } from './overlay-gnome.ts'
 import { endProgram, hearProgram, menuAddon, overlayBroken, overlayCan, overlayHere, overlayProgram, setAddon, setKeyInstead, setKeyTaken, setOverlayBroken, startProgram, systemName, tellProgram } from './overlay-run.ts'
 import type { OverlayLine } from './overlay-run.ts'
 import { screenPage } from './overlay-facts.ts'
@@ -253,7 +253,7 @@ async function sendPages($: EngineInterface, read: readonly ScreenPage[] = []): 
   if (more) lines.push(more)
   for (const s of all) add(s.id, s)
   // (where each row is in the game's own menu never changes; which look is in use may, with the menu open)
-  add('game', { t: 'game', pages: menuAddon() ? WITH_ADDON : GAME_MENU })
+  add('game', { t: 'game', pages: gameMenu() })
   add('style', { t: 'style', game: o.menuStyle !== 'side' })
   // (nothing is said of the snow on a day without any)
   const snow = snowLine(o, await $.clock.now(), (await showing($)) !== null)
@@ -540,25 +540,31 @@ async function otherKey($: EngineInterface, key: string): Promise<void> {
 }
 /** Linux says how it can see Claude's window. On GNOME that takes one step of the person's, which is said once. */
 async function seenBy($: EngineInterface, kind: string, wants: boolean): Promise<void> {
+  const was = menuAddon()
   setAddon(kind === 'gnome' ? 'in' : wants ? 'ask' : null)
+  // (a menu or a pane that is open already gets the button too; one that is still opening is sent the pages again once
+  // it shows)
+  if (menuAddon() !== was) {
+    if (isOpen) await sendPages($)
+    $.ui.invalidate('ui.render')
+  }
   if (kind === 'gnome') return freshAddon($)
-  if (!wants || (await $.store.get(TOLD_KEY)) === 'addon') return
-  await $.store.set(TOLD_KEY, 'addon')
-  await noticeToast($, 'One step for the menu\'s key', 'Type /hb: Options, Controls, Set Up Alt+E')
+  if (!wants || (await $.store.get(TOLD_KEY)) === 'setup') return
+  await $.store.set(TOLD_KEY, 'setup')
+  await noticeToast($, 'One step for the menu\'s key', 'Type /hb setup')
 }
 /** The button of that step: puts the extension in, or takes it out. */
 async function addonAct($: EngineInterface): Promise<void> {
-  const say = async (title: string, text: string) => { if (token) await tellProgram($, token, [{ t: 'toast', title, text }]) }
-  const was = menuAddon()
-  try {
-    await (was === 'in' ? dropAddon($) : addAddon($))
-    await say(was === 'in' ? 'Taken out' : 'Almost there', 'Log out and in once')
-  } catch (e) {
-    await say('That did not work', String((e as Error)?.message ?? e).slice(0, 120))
-  }
+  const { title, text } = await addonStep($, menuAddon() === 'in')
+  if (isOpen) await sendPages($)
+  if (token) await tellProgram($, token, [{ t: 'toast', title, text }])
 }
-/** The game's own menu with that step in it, under the key. */
-const WITH_ADDON = GAME_MENU.map((p) => (p.id !== 'controls' || !('items' in p) ? p : { ...p, items: [...p.items, { id: 'menuAddon', label: 'Set Up Alt+E...', wide: true }] })) as typeof GAME_MENU
+/** The game's own menu; on GNOME with that step in it, under the key, and in the words of what a press does now. */
+function gameMenu(): typeof GAME_MENU {
+  const step = menuAddon()
+  if (!step) return GAME_MENU
+  return GAME_MENU.map((p) => (p.id !== 'controls' || !('items' in p) ? p : { ...p, items: [...p.items, { id: 'menuAddon', label: ADDON_STEP[step].label, wide: true }] })) as typeof GAME_MENU
+}
 async function takenKey($: EngineInterface, key: string): Promise<void> {
   if (key !== keyIs) return
   setKeyTaken(key)

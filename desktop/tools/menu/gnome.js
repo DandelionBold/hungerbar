@@ -1,6 +1,6 @@
 // The part of Hungerbar's menu that lives in Ubuntu's desktop, a small GNOME Shell extension. On Wayland no program may know
 // where another one's window is, put its own over it, or wait for a key: only the desktop may. So this does those three
-// things and nothing else; the menu itself is drawn by a program of its own (ubuntu.js), which asks for them over the
+// things and nothing else; the menu itself is drawn by a program of its own (linux.js), which asks for them over the
 // session's bus. If that program fails, the desktop feels nothing of it.
 //
 // It looks at one window only, Claude's: where it is, whether it is in front, and its title (the session's name is in it).
