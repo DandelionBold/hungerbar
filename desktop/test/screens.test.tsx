@@ -132,7 +132,7 @@ test('the Game Menu: its picture, the game\'s six buttons; each opens its screen
   // the game's six, in its layout (World Options... beside Options..., Debug in the row of the small buttons);
   // then, dim and apart, the lab (ours, not the game's)
   expect(await buttons(ui)).toEqual(['Back to Game', 'Inventory', 'Statistics', 'Debug', 'Options...', 'World Options...', 'Hungerbar lab'])
-  const screens: [string, RegExp, string][] = [['menu-inventory', /Active effects/, 'inv-done'], ['menu-statistics', /Counted by Hungerbar/, 'st-done'], ['menu-options', /Hides the band/, 'opt-done'], ['menu-world', /the 5 hours are one day/, 'opt-done'], ['menu-debug', /Hungerbar 1\.9\.0 \(desktop mod\)/, 'db-done']]
+  const screens: [string, RegExp, string][] = [['menu-inventory', /Active effects/, 'inv-done'], ['menu-statistics', /Counted by Hungerbar/, 'st-done'], ['menu-options', /Hides the band/, 'opt-done'], ['menu-world', /the 5 hours are one day/, 'opt-done'], ['menu-debug', /Hungerbar \d+\.\d+\.\d+ \(desktop mod\)/, 'db-done']]
   for (const [open, shows, done] of screens) {
     await ui.press({ key: open })
     expect(await texts(ui)).toMatch(shows)
@@ -153,7 +153,7 @@ test('/hb inventory, /hb stats and /hb debug open the Game Menu pane at that scr
   await started($, on)
   expect(await hb($, 'debug')).toBe('Debug opened.')
   const ui = await $.ui.mount(pane('hb-menu'))
-  expect(await texts(ui)).toMatch(/Hungerbar 1\.9\.0 \(desktop mod\)/)
+  expect(await texts(ui)).toMatch(/Hungerbar \d+\.\d+\.\d+ \(desktop mod\)/)
   expect(await hb($, 'inventory')).toBe('Inventory opened.')
   expect(await texts(ui)).toMatch(/Active effects/)
   expect(await hb($, 'stats')).toBe('Statistics opened.')
@@ -444,7 +444,7 @@ test('Debug: the raw readings and their sources, the drawing counts, the pack, t
   const ui = await $.ui.mount(pane('hb-menu'))
   await ui.press({ key: 'menu-debug' })
   const t = await texts(ui)
-  expect(t).toMatch(/Hungerbar 1\.9\.0 \(desktop mod\)/)
+  expect(t).toMatch(/Hungerbar \d+\.\d+\.\d+ \(desktop mod\)/)
   expect(t).toMatch(/Session: 62% left/)
   expect(t).toMatch(/from the app's usage reading: 38% used/)
   expect(t).toMatch(/limits\.json: not found/)

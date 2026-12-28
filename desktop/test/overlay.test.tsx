@@ -2,6 +2,7 @@
 // told, what a press, a slider and Reset everything make of the options, that it goes before a question of Claude's, and
 // that the panes open wherever it cannot run. The program itself (tools/overlay, C#) is not run here.
 import { expect, mock, test } from 'claude-code/testing'
+import type { Mounted } from 'claude-code/testing'
 import { gameFolder } from '../hooks/screens/options-pane.tsx'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
@@ -28,7 +29,7 @@ const DIR = `${HOME}/AppData/Local/hungerbar/overlay/`
 
 type Line = Record<string, unknown> & { t: string }
 /** The played program: `mode` says how this PC and the program behave. */
-type Mode = { platform?: string; has?: readonly string[]; answers?: Record<string, string>; reader?: true; waiting?: true; noCompiler?: true; refuses?: true; blocked?: true; fails?: string; silent?: true }
+type Mode = { platform?: string; has?: readonly string[]; answers?: Record<string, string>; reader?: true; waiting?: true; noCompiler?: true; refuses?: true; blocked?: true; fails?: string; silent?: true; eyes?: 'start' | 'opening'; desktop?: string }
 type World = {
   store: Map<string, unknown>; files: Map<string, string>; opened: string[]; seats: object[]; runs: (readonly string[])[]; started: (readonly string[])[]; ended: number
   got: Line[]; notices: string[]; clock: ReturnType<typeof mock.clock>; mode: Mode
@@ -46,7 +47,7 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   on('store.set', (_, e) => { w.store.set(e.key, JSON.parse(JSON.stringify(e.value))); return { value: undefined } })
   on('store.delete', (_, e) => { w.store.delete(e.key); return { value: undefined } })
   on('store.keys', () => ({ value: [...w.store.keys()] }))
-  mock.env(on, { ...(mode.platform && mode.platform !== 'windows' ? { HOME } : {}), USERPROFILE: HOME, LOCALAPPDATA: `${HOME}/AppData/Local`, SystemRoot: 'C:\\Windows' })
+  mock.env(on, { ...(mode.platform && mode.platform !== 'windows' ? { HOME } : {}), ...(mode.desktop ? { XDG_CURRENT_DESKTOP: mode.desktop } : {}), USERPROFILE: HOME, LOCALAPPDATA: `${HOME}/AppData/Local`, SystemRoot: 'C:\\Windows' })
   on('state.set', async (_, e, next) => {
     const s = e as unknown as { key?: string; value?: { value?: { toasts?: { title: string }[] } } }
     if (s.key === 'events') for (const t of s.value?.value?.toasts ?? []) w.notices.push(t.title)
@@ -70,6 +71,11 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   })
   on('fs.exists', (_, e) => ({ value: /csc\.exe$/.test(path(e.path)) ? !mode.noCompiler : w.files.has(path(e.path)) || mode.has?.some((h) => path(e.path).replace(/^[A-Z]:/i, '') === h) === true }))
   on('fs.write', (_, e) => { w.files.set(path(e.path), 'x'); return { value: undefined } as never })
+  on('fs.remove', (_, e) => {
+    const at = path(e.path)
+    if (!w.files.delete(at)) w.files.forEach((_t, f) => { if (f.startsWith(`${at}/`)) throw new Error('ENOTEMPTY') })
+    return { value: undefined } as never
+  })
   on('fs.rename', (_, e) => {
     const { from, to } = e as unknown as { from: string; to: string }
     w.files.delete(path(from))
@@ -90,12 +96,14 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
     if (mode.blocked) throw new Error('blocked by the administrator')
     w.started.push(e.argv)
     pieces.length = 0 // (what an ended one had left to say is not this one's)
+    if (mode.eyes === 'start') w.say({ t: 'eyes', kind: 'none', addon: true })
     return { value: { pid: 4242 } } as never
   })
   on('process.send', (_, e) => {
     for (const l of e.text.split('\n').filter(Boolean)) {
       const m = JSON.parse(l) as Line
       w.got.push(m)
+      if (m.t === 'open' && mode.eyes === 'opening') w.say({ t: 'eyes', kind: 'none', addon: true })
       if (m.t === 'open' && !mode.silent) w.say(mode.fails ? { t: 'fail', why: mode.fails } : { t: 'shown', ms: 20, sinceStart: 200 })
       if (m.t === 'close') w.say({ t: 'closed', why: 'mod' })
     }
@@ -638,6 +646,86 @@ test('GNOME: the one step is told once, stands under the key, and its button wri
   expect(w.runs.at(-1)).toEqual(['gsettings', 'set', 'org.gnome.shell', 'enabled-extensions', `['ding@rastersoft.com', '${ADDON}']`])
   expect(w.got.filter((l) => l.t === 'toast').at(-1)).toEqual({ t: 'toast', title: 'Almost there', text: 'Log out and in once' })
 })
+/** The words on the game menu's button for the extension, and on the side list's; undefined where there is none. */
+const setUp = (w: World) => {
+  const game = w.got.filter((m) => m.t === 'game').at(-1) as unknown as { pages: { id: string; items?: { id?: string; label?: string }[] }[] }
+  return [game.pages.find((p) => p.id === 'controls')!.items!.find((i) => i.id === 'menuAddon')?.label, lastPage(w, 'more').rows.find((r) => r.id === 'menuAddon')?.button]
+}
+for (const [when, eyes] of [['as the program starts', 'start'], ['while the menu opens', 'opening'], ['with the menu open', undefined]] as const) {
+  test(`GNOME: the button of that step is in the menu that opens first: the program says it ${when}`, async ($, on) => {
+    const w = await started($, on, { ...GJS_HERE, ...(eyes ? { eyes } : {}) })
+    await hb($, '')
+    // (long after the pages were sent again, which comes right behind the opening)
+    if (!eyes) { await w.clock.settle(); w.say({ t: 'eyes', kind: 'none', addon: true }) }
+    await w.clock.settle()
+    expect(setUp(w)).toEqual(['Set Up Alt+E...', 'Set up'])
+    expect(opens(w).length).toBe(1)
+  })
+}
+const GNOME_HERE: Mode = { ...GJS_HERE, desktop: 'ubuntu:GNOME', answers: { 'gnome-shell --version': 'GNOME Shell 50.1\n', 'gsettings get': `['ding@rastersoft.com', '${ADDON}']\n`, 'gsettings set': '' } }
+const addonHere = (w: World) => [...w.files.keys()].filter((f) => f.includes(ADDON)).map((f) => f.split('/').pop()).sort()
+const listNow = (w: World) => w.runs.filter((r) => r[1] === 'set').map((r) => r.at(-1))
+test('GNOME: once it is in, its button says Remove, the menu asks first, and a press takes it all out', async ($, on) => {
+  const w = await started($, on, GNOME_HERE)
+  await hb($, 'setup')
+  expect(addonHere(w)).toEqual(['extension.js', 'metadata.json'])
+  await hb($, '')
+  w.say({ t: 'eyes', kind: 'gnome', addon: false })
+  await w.clock.settle()
+  expect(setUp(w)).toEqual(['Remove Alt+E...', 'Take it out...'])
+  // (the program asks this before it says "act")
+  expect(row(lastPage(w, 'more'), 'menuAddon').ask).toMatch(/^Take the GNOME extension out\?/)
+  w.say({ t: 'act', id: 'menuAddon' })
+  await w.clock.settle()
+  expect([addonHere(w), listNow(w).at(-1)]).toEqual([[], "['ding@rastersoft.com']"])
+  expect(w.got.filter((l) => l.t === 'toast').at(-1)).toEqual({ t: 'toast', title: 'Taken out', text: 'Log out and in once' })
+  // the words follow at once, in the open menu
+  expect(setUp(w)).toEqual(['Set Up Alt+E...', 'Set up'])
+})
+test('GNOME: beside the chat the Controls page has the button too: one press sets it up, and taking it out asks for a second', async ($, on) => {
+  const w = await started($, on, { ...GNOME_HERE, eyes: 'start' }, { 'options-v1': { ...defaultsFrom({}), menuStyle: 'game' } })
+  await hb($, '')
+  await w.clock.settle()
+  const pane = { plugin: 'hungerbar', component: 'Pane', requestId: 'hb-options', surface: 'desktop', props: { title: 'hb-options', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as const
+  const ui: Pick<Mounted, 'find' | 'findAll' | 'press' | 'unmount'> = await $.ui.mount(pane)
+  const text = async () => (await ui.findAll({ type: 'Text' })).map((x) => x.text).join('\n')
+  const button = async () => (await ui.find({ key: 'opt-menuAddon' }))?.text
+  await ui.press({ key: 'opt-controls' })
+  expect(await button()).toBe('Set Up Alt+E...')
+  await ui.press({ key: 'opt-menuAddon' })
+  expect([addonHere(w), listNow(w).length, /Almost there: Log out and in once/.test(await text())]).toEqual([['extension.js', 'metadata.json'], 1, true])
+  // after the next login GNOME has it: an open pane shows the other words by itself
+  w.say({ t: 'eyes', kind: 'gnome', addon: false })
+  await w.clock.settle()
+  await ui.press({ key: 'opt-done' })
+  await ui.press({ key: 'opt-controls' })
+  expect(await button()).toBe('Remove Alt+E...')
+  await ui.press({ key: 'opt-menuAddon' })
+  expect([addonHere(w).length, listNow(w).length, /Press it again to take the GNOME extension out/.test(await text())]).toEqual([2, 1, true])
+  await ui.press({ key: 'opt-menuAddon' })
+  expect([addonHere(w), listNow(w).at(-1), await button()]).toEqual([[], "['ding@rastersoft.com']", 'Set Up Alt+E...'])
+  await ui.unmount()
+})
+test('/hb setup does the step wherever the menu opens, and says what is missing or that nothing is asked for', async ($, on) => {
+  const w = await started($, on, GNOME_HERE)
+  expect(await hb($, 'setup')).toMatch(/^hb: almost there\. Log out of your computer and in once/)
+  expect([addonHere(w), listNow(w)]).toEqual([['extension.js', 'metadata.json'], [`['ding@rastersoft.com', '${ADDON}']`]])
+  expect(await hb($, 'setup remove')).toMatch(/extension is out/)
+  expect([addonHere(w), listNow(w).at(-1)]).toEqual([[], "['ding@rastersoft.com']"])
+  expect(await hb($, 'setup now')).toBe('hb: /hb setup, or /hb setup remove')
+  expect(await hb($, 'help')).toMatch(/\/hb setup {2}Ubuntu/)
+})
+for (const [where, mode, says] of [
+  ['Windows', {}, /^hb: nothing to set up here\. \/hb opens the menu/],
+  ['KDE', { ...GJS_HERE, desktop: 'KDE' }, /^hb: nothing to set up here\. Only GNOME/],
+  ['a GNOME without gjs', { ...GNOME_HERE, has: [] }, /sudo apt install gjs gir1\.2-gtk-3\.0\)\. Then type \/hb setup again\.$/],
+] as const) {
+  test(`/hb setup on ${where} changes nothing and says why`, async ($, on) => {
+    const w = await started($, on, mode as Mode)
+    expect(await hb($, 'setup')).toMatch(says)
+    expect([addonHere(w), listNow(w)]).toEqual([[], []])
+  })
+}
 test('the extension is written as this GNOME wants it, and its list keeps the others', () => {
   expect([shellVersion('GNOME Shell 42.9'), shellVersion('GNOME Shell 49.1'), shellVersion('?')]).toEqual([42, 49, 0])
   const old = addonFiles('BODY', 44)['extension.js'], now = addonFiles('BODY', 45)['extension.js']
