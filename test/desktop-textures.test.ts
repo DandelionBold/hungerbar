@@ -379,14 +379,14 @@ const madePack = (label = 'made-up 1.0') => ({
 });
 type RunResult = { exitCode: number; stdout: string; stderr: string };
 type Run = (argv: readonly string[], init?: { timeoutMs?: number }) => Promise<RunResult>;
-/** A fake engine `$`: files in memory under a made-up cache dir, the store, the atoms, and process.run. */
+/** A fake engine `$`: files in memory under the mod folder (<plugin.root>), the store, the atoms, and process.run. */
 function texHost(o: { files?: Record<string, string>; run?: Run } = {}) {
-  const cache = 'C:/made-up/hungerbar';
-  const files = new Map(Object.entries(o.files ?? {}).map(([k, v]) => [`${cache}/${k}`, v]));
+  const root = 'C:/mods/hungerbar'; // the pack lives in the mod folder now: <plugin.root>/textures/game.json
+  const files = new Map(Object.entries(o.files ?? {}).map(([k, v]) => [`${root}/${k}`, v]));
   const store = new Map<string, unknown>(), atoms = new Map<string, unknown>();
   const runs: { argv: readonly string[]; init?: { timeoutMs?: number } }[] = [];
   const writes = { atom: 0, store: 0 };
-  const env: Record<string, string> = { HUNGERBAR_CACHE_DIR: cache + '\\', LOCALAPPDATA: 'C:/Users/x/AppData/Local' };
+  const env: Record<string, string> = { LOCALAPPDATA: 'C:/Users/x/AppData/Local' };
   const $ = {
     env: { get: async (n: string) => env[n] },
     fs: {
@@ -408,7 +408,7 @@ function texHost(o: { files?: Record<string, string>; run?: Run } = {}) {
     },
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { $: $ as any, cache, files, store, atoms, runs, writes };
+  return { $: $ as any, root, files, store, atoms, runs, writes };
 }
 const TX = await import('../desktop/hooks/textures.ts');
 const K = await import('../desktop/hooks/look/kit.js');
@@ -438,7 +438,7 @@ test('textures.ts: no pack on this PC: our own drawings, the picks wait, and the
   assert.doesNotMatch(pic.source, /#ff00ff/i, 'our own hearts');
 });
 
-test('textures.ts: a pack in the cache dir is loaded and held; the picks are seeded and handed to the look', async () => {
+test('textures.ts: a pack in the mod folder is loaded and held; the picks are seeded and handed to the look', async () => {
   fresh();
   const h = texHost({ files: { 'textures/game.json': '\ufeff' + JSON.stringify(madePack()) } });
   const { options, state } = await TX.startTextures(h.$);
@@ -544,11 +544,11 @@ test('textures.ts: the import runs the mod\'s own importer with node, 60 s at mo
   const first = h.runs[0]!;
   assert.equal(first.argv[0], 'node');
   assert.equal(first.argv[1], 'C:/mods/hungerbar/tools/textures/import-textures.mjs');
-  assert.deepEqual(first.argv.slice(2), ['--from', jar, '--out', `${h.cache}/${TX.IMPORT_FILE}`, '--version', '26.3']);
+  assert.deepEqual(first.argv.slice(2), ['--from', jar, '--out', `${h.root}/${TX.IMPORT_FILE}`, '--version', '26.3']);
   assert.equal(first.init?.timeoutMs, 60_000);
   assert.equal(r.state.status, 'loaded');
-  assert.ok(h.files.get(`${h.cache}/${TX.PACK_FILE}`)!.length > 50, 'the pack is in place');
-  assert.equal(h.files.get(`${h.cache}/${TX.IMPORT_FILE}`), '', 'the import\'s own copy is emptied');
+  assert.ok(h.files.get(`${h.root}/${TX.PACK_FILE}`)!.length > 50, 'the pack is in place');
+  assert.equal(h.files.get(`${h.root}/${TX.IMPORT_FILE}`), '', 'the import\'s own copy is emptied');
   assert.equal(K.textureSet(), 'game');
   assert.equal(r.options?.texMenu, 'mine', 'the first pack seeds the picks');
   await TX.importTextures(h.$, jar, path.join(tmp, 'extra-pics'), {});
@@ -572,7 +572,7 @@ test('textures.ts: a failed import says why in plain words and changes nothing',
     const r = await TX.importTextures(h.$, 'C:/Games/.minecraft/versions/26.3/26.3.jar');
     assert.equal(r.ok, false, name);
     assert.match(r.message, said, name);
-    assert.equal(h.files.get(`${h.cache}/${TX.PACK_FILE}`), good, `${name}: the pack in use is untouched`);
+    assert.equal(h.files.get(`${h.root}/${TX.PACK_FILE}`), good, `${name}: the pack in use is untouched`);
     assert.deepEqual(r.state, { status: 'loaded', label: '26.2', count: 3 }, `${name}: still the same pack`);
     assert.equal(K.textureSet(), 'game');
   }

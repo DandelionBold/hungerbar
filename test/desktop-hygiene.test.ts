@@ -1,7 +1,9 @@
 // Hygiene, held from the terminal's side:
 //   - no file under desktop/ or src/ holds pixel data from a game pack: no PNG bytes (the signature, raw or in
 //     base64), no long base64 run, no pack-shaped sprite ("sprites" with a palette) and no pack "rows" literal with
-//     anything in it but a blank row; when a real pack exists on this PC (the run-time cache folder), none of its rows is written anywhere either;
+//     anything in it but a blank row; the one exception is the pack shipped on purpose, desktop/textures/game.json
+//     (bundled so the mod shows the real look with no per-user import), which is left out of these scanners;
+//     when a real pack exists on this PC (the run-time cache folder), none of its rows is written anywhere either;
 //   - the only code that reads game files (a jar, a PNG, a Minecraft folder) is desktop/tools/textures/: nothing else
 //     imports it, unzips, inflates or decodes a PNG, or opens a .jar or .png;
 //   - nothing in desktop/ or src/desktop calls the network, spawns gh, or makes a banned call ($.prompt.submit,
@@ -18,6 +20,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DESK = join(ROOT, 'desktop');
 const TOOLS = join(DESK, 'tools', 'textures');
 const rel = (p: string) => relative(ROOT, p).split(sep).join('/');
+/** The one game pack shipped on purpose (bundled so the mod shows the real look with no per-user import). It is the
+ *  deliberate exception to the "no committed pack" rule: its base64, sprites and rows are expected, so it is skipped. */
+const BUNDLED = 'desktop/textures/game.json';
 
 /** Every file under dir: node_modules and the engine-written types (.claude-plugin/types) left out. */
 function filesUnder(dir: string): string[] {
@@ -152,12 +157,14 @@ test('hygiene: the scan sees the mod and the terminal (the files it is for are t
 test('hygiene: no file under desktop/ or src/ holds PNG bytes, a long base64 run, a pack-shaped sprite or a pack row', () => {
   const found: string[] = [];
   for (const f of ALL) {
+    if (rel(f) === BUNDLED) continue; // the bundled pack is shipped on purpose
     const b = readFileSync(f);
     if (b.includes(PNG_SIG)) found.push(`${rel(f)}: PNG signature bytes`);
     if (/\.png$/i.test(f)) found.push(`${rel(f)}: a PNG file`);
     if (/\.json$/i.test(f) && /"sprites"\s*:/.test(b.toString('utf8'))) found.push(`${rel(f)}: a pack JSON`);
   }
   for (const [f, t] of TEXT) {
+    if (rel(f) === BUNDLED) continue; // the bundled pack: base64, a pack shape and rows are expected here
     if (PNG_B64.test(t)) found.push(`${rel(f)}: a PNG in base64`);
     const run = longBase64(t);
     if (run) found.push(`${rel(f)}: a long base64 run (${run}...)`);
@@ -188,7 +195,7 @@ test('hygiene: no row of a real pack on this PC is written under desktop/ or src
     }
   }
   const found: string[] = [];
-  for (const [f, text] of TEXT) for (const r of rows) if (text.includes(r)) { found.push(rel(f)); break; }
+  for (const [f, text] of TEXT) { if (rel(f) === BUNDLED) continue; for (const r of rows) if (text.includes(r)) { found.push(rel(f)); break; } }
   assert.deepEqual(found, [], `${rows.size} rows looked for`);
 });
 
