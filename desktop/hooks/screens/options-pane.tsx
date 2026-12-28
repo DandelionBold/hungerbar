@@ -17,7 +17,8 @@ import type { OptionFacts, OptionRow, Options } from '../options.ts'
 import type { TexState } from '../textures.ts'
 import { readScreens, say, setScreens } from './act.ts'
 import type { HbScreens } from './act.ts'
-import { systemName } from '../overlay-run.ts'
+import { addonStep } from '../overlay-gnome.ts'
+import { menuAddon, systemName } from '../overlay-run.ts'
 import { closePane, picture, saidLine } from './parts.tsx'
 import type { Site } from './parts.tsx'
 
@@ -89,6 +90,7 @@ export async function pressButton($: EngineInterface, where: Where, page: GamePa
   if (!b) return
   if (b.kind === 'opens' && b.opens) return setPage($, where, b.opens)
   if (b.kind === 'grey') return say($, hereOf(where, page), `${b.why ?? 'Nothing of Hungerbar\'s is here'}.`)
+  if (b.kind === 'act') return pressAddon($, where, page)
   if (b.kind === 'reset') return pressReset($, where, page)
   if (b.kind === 'done') return pressDone($, where, page)
   if (b.row) return pressRow($, where, page, b.row)
@@ -109,6 +111,19 @@ export async function pressReset($: EngineInterface, where: Where, page: GamePag
   resetAllAskedAt = null
   await keep($, where, page, applyAction(o, 'resetAll', getUserConfig(), optionFacts()), o)
   return say($, hereOf(where, page), 'Every option is back to how it was at install.')
+}
+
+/** GNOME's one step: put in at once, taken out only on a second press, after it said what that does. */
+let dropAskedAt: number | null = null
+async function pressAddon($: EngineInterface, where: Where, page: GamePage): Promise<void> {
+  const out = menuAddon() === 'in', now = await $.clock.now()
+  if (out && (dropAskedAt === null || now - dropAskedAt > RESET_ALL_CONFIRM_MS)) {
+    dropAskedAt = now
+    return say($, hereOf(where, page), 'Press it again to take the GNOME extension out. The menu then has no key.')
+  }
+  dropAskedAt = null
+  const { title, text } = await addonStep($, out)
+  return say($, hereOf(where, page), `${title}: ${text}.`)
 }
 
 /** Done: back a page, as the game's Done; from the main page (or World Options in the Game Menu) out of Options: to
