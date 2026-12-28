@@ -1,6 +1,6 @@
 {
   "name": "hungerbar",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "Hungerbar for the Claude desktop app: your 5-hour and weekly limits, context, cache and session at a glance in the Code tab",
   "author": {
     "name": "Kamal Nady"

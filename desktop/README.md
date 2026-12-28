@@ -8,7 +8,7 @@
 
 Hungerbar Desktop is a mod for the Claude desktop app. It brings Minecraft: Java Edition's own UI into the Code tab, and a small Minecraft world where Steve works while Claude works.
 
-This is version 1.9.1.
+This is version 1.9.2.
 
 ## What you see
 
