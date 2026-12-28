@@ -2,6 +2,21 @@
 
 What changed for users in each version. Versions before 1.0.0 were private builds; 1.0.0 is the first public release.
 
+## 1.9.2 (2026-12-28)
+
+Only the desktop app changed. The terminal Hungerbar is the same as in 1.9.0.
+
+- **Ubuntu: turning on `Alt+E` works from everywhere.** On GNOME (Ubuntu, Fedora and others) the menu's key needs one step. Type `/hb setup`, then log out of your computer and in once. In 1.9.1 its button could be missing from the open menu, and the screens beside the chat had none.
+- **The button says what it does.** Once it is set up it reads Remove Alt+E..., and it asks before it takes anything out. `/hb setup remove` does the same: use it before you uninstall Hungerbar.
+- The READMEs say what each Linux desktop and a Mac need.
+
+## 1.9.1 (2026-12-28)
+
+Only the desktop app changed.
+
+- **The menu over Claude's window, on Linux and Mac.** It is the same menu as on Windows, opened with `/hb` or its key. This is its first version there, so please report problems.
+- **Fixed:** a rare crash of the menu on Windows when snow lay still on its buttons.
+
 ## 1.9.0 (2026-12-27)
 
 Hungerbar comes to the Claude desktop app. (1.3.0 to 1.8.0 were private builds.)
