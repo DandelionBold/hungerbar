@@ -7,7 +7,7 @@
 // on a site the mod draws (the band's AbovePrompt) answers first and may wrap what `await next(e)` draws.
 //
 // deps (hooks/deps.ts, type Deps): one object, handed by register.tsx to this part and the other.
-//   version                 the mod's version ("1.9.0")
+//   version                 the mod's version ("1.9.1")
 //   panes                   the pane ids: menu 'hb-menu' (the Game Menu, /hb), options 'hb-options' (/hb options),
 //                           widget 'hb-widget' (the corner widget, drawn by sites/widget.tsx). Spell them as literals
 //                           in a matcher (`{ component: 'Pane', requestId: 'hb-menu' }`) so the validator reads them.
