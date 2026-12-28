@@ -20,7 +20,8 @@ import { checkPack, checkPackSliced, drawWarm, packReady, resetTextures, startTe
 import type { TexHost } from '../hooks/textures.ts'
 
 const HOME = 'C:/u'
-const PACK_PATH = `${HOME}/AppData/Local/hungerbar/textures/game.json`
+// the pack now lives in the mod folder: its path ends here, whatever the plugin root is
+const PACK_PATH = '/textures/game.json'
 const TEXT = bigPackText()
 /** The pack's pictures: every name the importer knows (573). */
 const COUNT = Object.keys((JSON.parse(TEXT) as ReturnType<typeof bigPack>).sprites).length
@@ -38,7 +39,7 @@ function engine(on: On, files: { reads: number }) {
   on('session.version', () => ({ value: { version: '2.1.325' } }))
   on('settings.read', () => ({ value: {} }))
   on('agent.list', () => ({ value: [] as never }))
-  const isPack = (p: unknown) => String(p).split('\\').join('/') === PACK_PATH
+  const isPack = (p: unknown) => String(p).split('\\').join('/').endsWith(PACK_PATH)
   on('fs.read', (_, e) => {
     if (!isPack(e.path)) throw new Error('ENOENT')
     files.reads++
@@ -140,9 +141,9 @@ function host(t: { mtime: number; reads: number; pauses: number; redraws: number
   return {
     env: { get: async (n: string) => (n === 'LOCALAPPDATA' ? `${HOME}/AppData/Local` : undefined) },
     fs: {
-      read: async (p: string) => { if (p !== PACK_PATH) throw new Error('ENOENT'); t.reads++; return TEXT },
+      read: async (p: string) => { if (!p.split('\\').join('/').endsWith(PACK_PATH)) throw new Error('ENOENT'); t.reads++; return TEXT },
       write: async () => undefined,
-      exists: async (p: string) => p === PACK_PATH,
+      exists: async (p: string) => p.split('\\').join('/').endsWith(PACK_PATH),
       stat: async () => ({ size: TEXT.length, mtimeMs: t.mtime }),
     },
     process: { run: async () => ({ exitCode: 1, stdout: '', stderr: '' }) },
