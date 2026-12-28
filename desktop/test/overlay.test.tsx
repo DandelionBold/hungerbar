@@ -2,6 +2,7 @@
 // told, what a press, a slider and Reset everything make of the options, that it goes before a question of Claude's, and
 // that the panes open wherever it cannot run. The program itself (tools/overlay, C#) is not run here.
 import { expect, mock, test } from 'claude-code/testing'
+import { gameFolder } from '../hooks/screens/options-pane.tsx'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
@@ -18,7 +19,8 @@ import { bagRows, houseRows, SCREEN_PAGES, screenOf } from '../hooks/overlay-scr
 import { hotbarPlan, isItem, steveOrder } from '../hooks/look/items.js'
 import { PRESETS } from '../hooks/screens/house-design.ts'
 import type { OverlaySection } from '../hooks/overlay-pages.ts'
-import { compileArgv, OVERLAY_SOURCES, takeLines } from '../hooks/overlay-run.ts'
+import { ADDON, addonFiles, listWith, shellVersion } from '../hooks/overlay-gnome.ts'
+import { compileArgv, macArgv, OVERLAY_SOURCES, takeLines } from '../hooks/overlay-run.ts'
 
 const NOW = Date.UTC(2026, 11, 26, 12, 0, 0)
 const HOME = 'C:/u'
@@ -26,9 +28,9 @@ const DIR = `${HOME}/AppData/Local/hungerbar/overlay/`
 
 type Line = Record<string, unknown> & { t: string }
 /** The played program: `mode` says how this PC and the program behave. */
-type Mode = { platform?: string; reader?: true; waiting?: true; noCompiler?: true; refuses?: true; blocked?: true; fails?: string; silent?: true }
+type Mode = { platform?: string; has?: readonly string[]; answers?: Record<string, string>; reader?: true; waiting?: true; noCompiler?: true; refuses?: true; blocked?: true; fails?: string; silent?: true }
 type World = {
-  store: Map<string, unknown>; files: Map<string, string>; opened: string[]; runs: (readonly string[])[]; started: (readonly string[])[]; ended: number
+  store: Map<string, unknown>; files: Map<string, string>; opened: string[]; seats: object[]; runs: (readonly string[])[]; started: (readonly string[])[]; ended: number
   got: Line[]; notices: string[]; clock: ReturnType<typeof mock.clock>; mode: Mode
   say: (m: object) => void; exit: () => void
 }
@@ -37,14 +39,14 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   let wake: (() => void) | null = null
   const put = (p: object) => { pieces.push(p); wake?.() }
   const w: World = {
-    store: new Map(Object.entries(seed)), files: new Map(), opened: [], runs: [], started: [], ended: 0, got: [], notices: [], clock: mock.clock(on, { now: NOW }), mode,
+    store: new Map(Object.entries(seed)), files: new Map(), opened: [], seats: [], runs: [], started: [], ended: 0, got: [], notices: [], clock: mock.clock(on, { now: NOW }), mode,
     say: (m) => put({ stream: 'stdout', text: `${JSON.stringify(m)}\n` }), exit: () => put({ exit: { code: 0, signal: null } }),
   }
   on('store.get', (_, e) => ({ value: w.store.get(e.key) }))
   on('store.set', (_, e) => { w.store.set(e.key, JSON.parse(JSON.stringify(e.value))); return { value: undefined } })
   on('store.delete', (_, e) => { w.store.delete(e.key); return { value: undefined } })
   on('store.keys', () => ({ value: [...w.store.keys()] }))
-  mock.env(on, { USERPROFILE: HOME, LOCALAPPDATA: `${HOME}/AppData/Local`, SystemRoot: 'C:\\Windows' })
+  mock.env(on, { ...(mode.platform && mode.platform !== 'windows' ? { HOME } : {}), USERPROFILE: HOME, LOCALAPPDATA: `${HOME}/AppData/Local`, SystemRoot: 'C:\\Windows' })
   on('state.set', async (_, e, next) => {
     const s = e as unknown as { key?: string; value?: { value?: { toasts?: { title: string }[] } } }
     if (s.key === 'events') for (const t of s.value?.value?.toasts ?? []) w.notices.push(t.title)
@@ -63,10 +65,10 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   on('agent.list', () => ({ value: [] as never }))
   const path = (p: unknown) => String(p).split('\\').join('/')
   on('fs.read', (_, e) => {
-    if (/\/tools\/overlay\/[A-Za-z.]+$/.test(path(e.path))) return { value: `source of ${path(e.path).split('/').pop()}` } as never
+    if (/\/tools\/(overlay|menu)\/[A-Za-z.]+$/.test(path(e.path))) return { value: `source of ${path(e.path).split('/').pop()}` } as never
     throw new Error('ENOENT')
   })
-  on('fs.exists', (_, e) => ({ value: /csc\.exe$/.test(path(e.path)) ? !mode.noCompiler : w.files.has(path(e.path)) }))
+  on('fs.exists', (_, e) => ({ value: /csc\.exe$/.test(path(e.path)) ? !mode.noCompiler : w.files.has(path(e.path)) || mode.has?.some((h) => path(e.path).replace(/^[A-Z]:/i, '') === h) === true }))
   on('fs.write', (_, e) => { w.files.set(path(e.path), 'x'); return { value: undefined } as never })
   on('fs.rename', (_, e) => {
     const { from, to } = e as unknown as { from: string; to: string }
@@ -78,6 +80,8 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   on('fs.list', () => { throw new Error('ENOENT') })
   on('process.run', (_, e) => {
     const argv = (e as unknown as { argv: readonly string[] }).argv
+    const said = mode.answers?.[argv.slice(0, 2).join(' ')]
+    if (said !== undefined) { w.runs.push(argv); return { value: { exitCode: 0, stdout: said, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never } }
     if (!/csc\.exe$/.test(argv[0] ?? '')) return { value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never }
     w.runs.push(argv)
     return { value: { exitCode: mode.refuses ? 1 : 0, stdout: mode.refuses ? 'error CS0016: access denied' : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never }
@@ -108,7 +112,7 @@ function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Wo
   on('ui.status', () => ({ value: undefined }))
   on('ui.log', () => ({ value: undefined }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.open', (_, e) => { w.opened.push(e.id); return { value: { isPlaced: true } } })
+  on('ui.open', (_, e) => { w.opened.push(e.id); w.seats.push({ id: e.id, ...(e.focus ? { focus: true } : {}), ...(e.closeOnEscape ? { closeOnEscape: true } : {}), ...(e.placement ? { placement: e.placement } : {}) }); return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: [] as never }))
   on('ui.close', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -566,7 +570,7 @@ test('a question in a session beside this one closes this menu too, within a sec
 })
 
 for (const [why, mode] of [
-  ['not Windows', { platform: 'macos' }], ['a screen reader', { reader: true }], ['a question waits', { waiting: true }],
+  ['a Mac with no compiler', { platform: 'macos' }], ['a Linux with no gjs', { platform: 'linux' }], ['another system', { platform: 'freebsd' }], ['a screen reader', { reader: true }], ['a question waits', { waiting: true }],
   ['no compiler', { noCompiler: true }], ['the compiler refuses', { refuses: true }], ['the program may not start', { blocked: true }],
   ['the program finds no window', { fails: 'the app\'s window was not found' }],
 ] as const satisfies readonly (readonly [string, Mode])[]) {
@@ -591,7 +595,91 @@ test('Open this menu: beside the chat opens the panes and starts nothing; the pa
   await hb($, '')
   expect(w.opened).toEqual(['hb-menu'])
   const label = (facts: object) => gamePageLayout('controls', defaultsFrom({}), facts).buttons.find((b) => b.id === 'menus')!.label
-  expect(label({ overlay: false })).toBe('Menus: In the chat (not on this PC)')
+  // (elsewhere it is the app's own whole window: the choice stands on every system)
+  expect(label({ overlay: false })).toBe('Menus: Over the window')
+})
+
+// ---------- the other systems' own programs ----------
+const GJS_HERE: Mode = { platform: 'linux', has: ['/usr/bin/gjs'] }
+const MAC_HERE: Mode = { platform: 'macos', answers: { '/usr/bin/xcode-select -p': '/Library/Developer/CommandLineTools\n', '/usr/bin/clang -fobjc-arc': '' } }
+const ends = (argv: readonly string[]) => argv.map((a) => a.split('\\').join('/').replace(/^.*\/tools\//, 'tools/').replace(/^.*\/overlay\/[0-9a-f]{16}\//, 'made/'))
+test('Linux: the menu over the window is run by the desktop\'s own JavaScript, nothing made', async ($, on) => {
+  const w = await started($, on, GJS_HERE)
+  await hb($, '')
+  expect([w.runs, w.started.map(ends), w.opened]).toEqual([[], [['/usr/bin/gjs', 'tools/menu/linux.js']], []])
+  expect(opens(w).length).toBe(1)
+})
+test('a Mac: its program is made once by Apple\'s compiler, then started with the menu\'s file', async ($, on) => {
+  const w = await started($, on, MAC_HERE)
+  await hb($, '')
+  const made = w.runs.filter((r) => r[0] === '/usr/bin/clang')
+  expect(made.length).toBe(1)
+  expect(ends(made[0]!).slice(0, -1)).toEqual(macArgv('tools/menu/mac.m', '').slice(0, -1))
+  expect([w.started.map(ends), w.opened]).toEqual([[['made/hungerbar-menu', 'tools/menu/menu.js']], []])
+})
+test('a Mac that keeps the picked key says once which one it is, and the Controls page says it too', async ($, on) => {
+  const w = await started($, on, MAC_HERE)
+  await hb($, 'options')
+  for (let i = 0; i < 2; i++) { w.say({ t: 'instead', key: 'ctrl+alt+e' }); await w.clock.settle() }
+  expect(w.notices.filter((n) => n === 'Control+Option+E opens the menu').length).toBe(1)
+  expect(lastPage(w, 'more').rows.find((r) => r.id === 'menuKey')!.say).toBe('This Mac gives it with Control too: Control+Option+E')
+})
+test('GNOME: the one step is told once, stands under the key, and its button writes the extension and turns it on', async ($, on) => {
+  const w = await started($, on, { ...GJS_HERE, answers: { 'gnome-shell --version': 'GNOME Shell 46.0\n', 'gsettings get': "['ding@rastersoft.com']\n", 'gsettings set': '' } })
+  await hb($, 'options')
+  for (let i = 0; i < 2; i++) { w.say({ t: 'eyes', kind: 'none', addon: true }); await w.clock.settle() }
+  expect(w.notices.filter((n) => n === 'One step for the menu\'s key').length).toBe(1)
+  w.say({ t: 'set', id: 'numbers', i: 1 })
+  await w.clock.settle()
+  expect(lastPage(w, 'more').rows.find((r) => r.id === 'menuAddon')!.button).toBe('Set up')
+  w.say({ t: 'act', id: 'menuAddon' })
+  await w.clock.settle()
+  expect([...w.files.keys()].filter((f) => f.includes(ADDON)).map((f) => f.split('/').pop()).sort()).toEqual(['extension.js', 'metadata.json'])
+  expect(w.runs.at(-1)).toEqual(['gsettings', 'set', 'org.gnome.shell', 'enabled-extensions', `['ding@rastersoft.com', '${ADDON}']`])
+  expect(w.got.filter((l) => l.t === 'toast').at(-1)).toEqual({ t: 'toast', title: 'Almost there', text: 'Log out and in once' })
+})
+test('the extension is written as this GNOME wants it, and its list keeps the others', () => {
+  expect([shellVersion('GNOME Shell 42.9'), shellVersion('GNOME Shell 49.1'), shellVersion('?')]).toEqual([42, 49, 0])
+  const old = addonFiles('BODY', 44)['extension.js'], now = addonFiles('BODY', 45)['extension.js']
+  expect([old.includes('imports.ui.main'), old.includes('function init()'), /^import /m.test(old)]).toEqual([true, true, false])
+  expect([now.includes("from 'gi://Meta'"), now.includes('export default class'), now.includes('imports.')]).toEqual([true, true, false])
+  expect(JSON.parse(addonFiles('', 49)['metadata.json'])['shell-version']).toEqual(['49'])
+  expect([listWith('@as []', true), listWith(`['a', '${ADDON}']`, true), listWith(`['${ADDON}']`, false), listWith("['a']", false)]).toEqual([`['${ADDON}']`, `['a', '${ADDON}']`, '@as []', "['a']"])
+})
+
+// ---------- where its program cannot be: the app's own whole window ----------
+for (const [why, mode, store, full] of [
+  ['macOS', { platform: 'macos' }, {}, true], ['Linux', { platform: 'linux' }, {}, true], ['a Windows with no compiler', { noCompiler: true }, {}, true],
+  ['Linux, the menu beside the chat', { platform: 'linux' }, { menus: 'chat' }, false], ['Windows, the menu beside the chat', {}, { menus: 'chat' }, false],
+  ['Windows with a screen reader', { reader: true }, {}, false],
+] as const satisfies readonly (readonly [string, Mode, object, boolean])[]) {
+  test(`the menus ${full ? 'ask the app for its whole window' : 'open beside the chat'}: ${why}`, async ($, on) => {
+    const w = await started($, on, mode, { 'options-v1': { ...defaultsFrom({}), ...store } })
+    for (const [args, id] of [['', 'hb-menu'], ['options', 'hb-options'], ['house', 'hb-house']] as const) {
+      await hb($, args)
+      expect([args, w.seats.at(-1)]).toEqual([args, { id, focus: true, closeOnEscape: true, ...(full ? { placement: 'full' } : {}) }])
+    }
+  })
+}
+
+test('the menu in the whole window stands in the middle, its rows together; beside the chat it is as wide as its pane', async ($, on) => {
+  await started($, on, { platform: 'linux' })
+  const at = (placement: 'full' | 'dock', bodyColumns: number) => $.ui.mount({ plugin: 'hungerbar', component: 'Pane', requestId: 'hb-menu', surface: 'desktop', props: { title: 'Game Menu', isFocused: true, bodyColumns, placement, scroll: { offset: 0, bodyRows: 60 }, view: {} } } as never)
+  const seen = async (placement: 'full' | 'dock', bodyColumns: number) => {
+    const m = await at(placement, bodyColumns)
+    const widths = (await m.findAll({ type: 'Box' })).map((b) => (b.props as { width?: unknown }).width).filter((x) => x !== undefined)
+    const buttons = (await m.findAll({ type: 'Button' })).map((b) => b.text)
+    await m.unmount()
+    return { widths, buttons }
+  }
+  const full = await seen('full', 240), dock = await seen('dock', 240)
+  expect([full.widths, dock.widths, (await seen('full', 90)).widths]).toEqual([[110], [], [90]])
+  expect(full.buttons.length).toBeGreaterThan(5)
+  expect(full.buttons).toEqual(dock.buttons)
+})
+
+test('the folder field shows where the game is on this system', () => {
+  expect(['windows', 'macos', 'linux'].map((s) => gameFolder(s))).toEqual(['C:\\Users\\you\\AppData\\Roaming\\.minecraft', '~/Library/Application Support/minecraft', '~/.minecraft'])
 })
 
 test('a program that says nothing holds the command a moment only, then the pane opens and the program is ended', async ($, on) => {
@@ -738,7 +826,7 @@ test('the menu\'s key Off: the program is told, and ends with the menu; then onl
 })
 
 for (const [why, mode, seed] of [
-  ['not Windows', { platform: 'macos' }, {}], ['a screen reader', { reader: true }, {}], ['the menu beside the chat', {}, { menus: 'chat' }], ['Off', {}, { menuKey: 'off' }],
+  ['a Mac with no compiler', { platform: 'macos' }, {}], ['a Linux with no gjs', { platform: 'linux' }, {}], ['a screen reader', { reader: true }, {}], ['the menu beside the chat', {}, { menus: 'chat' }], ['Off', {}, { menuKey: 'off' }],
 ] as const satisfies readonly (readonly [string, Mode, object])[]) {
   test(`no program is started for the menu\'s key: ${why}`, async ($, on) => {
     const w = await started($, on, mode, { 'options-v1': { ...defaultsFrom({}), v: 3, ...seed }, 'menu-key-v1': { name: 'My session', by: null } })

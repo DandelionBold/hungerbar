@@ -1,9 +1,10 @@
-// The texture pack from the person's own game: found in the mod folder (<plugin.root>/textures/game.json, written
+// The texture pack from the person's own game: found in the Hungerbar cache dir (<cache>/textures/game.json, written
 // there by the importer and never anywhere else), loaded, held for the look (K.useTextures), and the person's picks
 // handed to it (K.useChoices). A small atom says what is in use. With no pack everything is drawn with our own
 // drawings. The import runs the mod's own Node script (tools/textures/import-textures.mjs) through $.process.run,
 // 60 s at most; a failed import says so in plain words and changes nothing. Takes the engine's `$` by shape only (no
 // import of the engine), so node:test can run all of it. Never throws.
+import { hungerbarCacheDir } from './cache-dir.ts'
 import * as K from './look/kit.js'
 import type { TexPack } from './look/kit.js'
 import { loadOptions, textureChoices } from './options.ts'
@@ -17,7 +18,7 @@ export const TEX_SHAPE = 'tex-1'
 export const TEX0: TexState = { status: 'none', label: '', count: 0 }
 /** The importer's longest run. */
 export const IMPORT_TIMEOUT_MS = 60_000
-/** Inside the mod folder: the pack, and where an import writes first (copied over the pack only when it is good). */
+/** Inside the cache dir: the pack, and where an import writes first (copied over the pack only when it is good). */
 export const PACK_FILE = 'textures/game.json'
 export const IMPORT_FILE = 'textures/import.json'
 
@@ -227,6 +228,10 @@ export function drawWarm<T>($: WarmHost, f: () => T): T {
 }
 
 const slash = (p: string) => p.replace(/\\/g, '/')
+/** The Hungerbar cache dir: collect.ts pathsOf's rule (cache-dir.ts, the terminal's src/store.ts cacheDir). */
+export async function cacheDirOf($: Pick<TexHost, 'env'>): Promise<string> {
+  return hungerbarCacheDir($)
+}
 
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i
 /** Each of the pack's characters with its index (a lookup, not a search, for each of a pack's 300,000 pixels). */
@@ -365,12 +370,12 @@ async function setState($: TexHost, s: TexState): Promise<void> {
   }
 }
 
-/** Reads the pack from the mod folder and holds it (none: no file; error: a file that is not a pack, and nothing is
+/** Reads the pack from the cache dir and holds it (none: no file; error: a file that is not a pack, and nothing is
  *  held). Never throws. */
 export async function readPack($: TexHost): Promise<TexState> {
   let s: TexState = TEX0
   try {
-    const path = `${slash($.plugin.root).replace(/\/+$/, '')}/${PACK_FILE}`
+    const path = `${await cacheDirOf($)}/${PACK_FILE}`
     if (!(await $.fs.exists(path))) {
       held = null
       heldLabel = ''
@@ -472,9 +477,14 @@ export async function importTextures($: TexHost, from: string, extra: string | n
   const now = (): TexState => (held ? { status: 'loaded', label: heldLabel, count: Object.keys(held.sprites).length } : TEX0)
   const src = typeof from === 'string' ? from.trim().replace(/^"(.*)"$/, '$1') : ''
   if (!src) return { ok: false, message: 'Say where your game is: a Minecraft folder or its .jar file. Nothing was changed.', state: now() }
-  const base = slash($.plugin.root).replace(/\/+$/, '')
-  const out = `${base}/${IMPORT_FILE}`
-  const script = `${base}/tools/textures/import-textures.mjs`
+  let cache: string
+  try {
+    cache = await cacheDirOf($)
+  } catch {
+    return { ok: false, message: 'The Hungerbar folder on this PC could not be found. Nothing was changed.', state: now() }
+  }
+  const out = `${cache}/${IMPORT_FILE}`
+  const script = `${slash($.plugin.root).replace(/\/+$/, '')}/tools/textures/import-textures.mjs`
   const argv = ['node', script, '--from', src, ...(extra && extra.trim() ? ['--extra', extra.trim()] : []), '--out', out, '--version', labelOf(src)]
   let r: { exitCode: number; stdout: string; stderr: string }
   try {
@@ -507,7 +517,7 @@ export async function importTextures($: TexHost, from: string, extra: string | n
   const count = p ? Object.keys(p.sprites).length : 0
   if (!p || count === 0) return { ok: false, message: 'No Minecraft pictures were found there. Nothing was changed. Give your game\'s folder or its .jar file.', state: now() }
   try {
-    await $.fs.write(`${base}/${PACK_FILE}`, text)
+    await $.fs.write(`${cache}/${PACK_FILE}`, text)
     await $.fs.write(out, '')
   } catch {
     return { ok: false, message: 'The pictures could not be saved on this PC. Nothing was changed.', state: now() }

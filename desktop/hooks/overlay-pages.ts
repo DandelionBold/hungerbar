@@ -10,6 +10,7 @@ import type { TexSprite } from './look/kit.js'
 import { KEY_TAKEN, keyIsTaken, needMet, OPTION_NEEDS, optionDefaults, texturesInfo } from './look/screens.js'
 import { rowOf } from './options.ts'
 import type { OptionFacts, Options } from './options.ts'
+import { systemName } from './overlay-run.ts'
 import { updateRow } from './update.ts'
 import type { UpdateState } from './update.ts'
 
@@ -47,7 +48,7 @@ export type OverlayLook = { t: 'look'; letters: string; sprites: Record<string, 
 
 /** Why a row cannot be used now, in this menu's words. */
 const WHY: Record<string, string> = {
-  pack: 'Get the pictures from your game first', probeToolRow: 'Not ready in this app yet', overlay: 'Only on Windows', menuWindow: 'Only with this menu over the window',
+  pack: 'Get the pictures from your game first', probeToolRow: 'Not ready in this app yet', overlay: 'Not on this PC', menuWindow: 'Only with this menu over the window',
   numbers: 'Turn "Show numbers" on first', hotbar: 'Turn the hotbar on first', moving: 'Movement is set to Still',
 }
 
@@ -184,8 +185,11 @@ const PAGES: { id: string; name: string; icon: string; say: string; rows: Words[
     ],
   },
 ]
-/** Where the game keeps its files on Windows, as a person writes it (overlay.ts puts the real folder in). */
+/** Where the game keeps its files, as a person writes it (overlay.ts puts the real folder in). */
 export const GAME_FOLDER = '%APPDATA%\\.minecraft'
+export const gameFolderHere = (): string => ({ macos: '~/Library/Application Support/minecraft', linux: '~/.minecraft' } as Record<string, string>)[systemName()] ?? GAME_FOLDER
+/** A key as a Mac's keyboard names it: "Control+Option+E". */
+export const keyWords = (key: string): string => key.split('+').map((p) => ({ ctrl: 'Control', alt: 'Option', shift: 'Shift' })[p] ?? p.toUpperCase()).join('+')
 /** Names of the option rows that are buttons, not values. */
 const ACTIONS = new Set(['importTextures', 'useAllGame', 'useAllMine'])
 
@@ -211,7 +215,7 @@ function wordsRow(w: Words, o: Options, facts: OptionFacts, def: Record<string, 
   if (!row) return null
   const why = row.needs && !needMet(row.needs, o, facts) ? (WHY[row.needs] ?? (OPTION_NEEDS as Record<string, { why: string }>)[row.needs]?.why ?? 'Not now') : undefined
   const base = { id: key, name, say, ...(also ? { also } : {}), ...(why ? { why } : {}) }
-  if (key === 'importTextures') return { k: 'field', ...base, text: GAME_FOLDER, button: words?.[0] ?? 'Get them' }
+  if (key === 'importTextures') return { k: 'field', ...base, text: gameFolderHere(), button: words?.[0] ?? 'Get them' }
   if (ACTIONS.has(key)) return { k: 'act', ...base, button: words?.[0] ?? 'Do it' }
   const now = (o as unknown as Record<string, unknown>)[key]
   const place = (v: unknown) => row.values.findIndex((x) => x.value === v)
@@ -275,6 +279,12 @@ export function overlaySections(o: Options, facts: OptionFacts, home: HomeFacts 
         rows.splice(rows.findIndex((r) => r.id === 'worldSeasons') + 1, 0, { k: 'acts', id: 'day', name: 'Show me a special day', cards: [day('christmas', 'Christmas', home.show === 'christmas', home.days?.christmas, '24 December'), day('newyear', 'New Year', home.show === 'new year', home.days?.newyear, '31 December')] })
       }
       if (p.id === 'more') {
+        const { menuAddon, keyInstead } = facts as { menuAddon?: 'ask' | 'in'; keyInstead?: string }
+        const key = rows.findIndex((r) => r.id === 'menuKey')
+        if (keyInstead && key >= 0) rows[key] = { ...rows[key]!, say: `This Mac gives it with Control too: ${keyWords(keyInstead)}` }
+        if (menuAddon) rows.splice(key + 1, 0, menuAddon === 'ask'
+          ? { k: 'act', id: 'menuAddon', name: 'Over Claude, with its key', say: 'Adds a small GNOME extension. Then log out and in once', also: 'ubuntu gnome extension setup alt', button: 'Set up' }
+          : { k: 'act', id: 'menuAddon', name: 'Over Claude, with its key', say: 'Its small GNOME extension is on', also: 'ubuntu gnome extension remove', button: 'Take it out...', ask: 'Take the GNOME extension out? The menu then fills the screen, and its key stops.' })
         rows.push(
           { k: 'head', id: 'head:again', name: 'Start again' },
           { k: 'act', id: 'resetAll', name: 'Reset everything', say: 'Every option goes back to how it came', also: 'default restore', button: 'Reset...', ask: 'Put every option back to how it came?' },

@@ -117,12 +117,20 @@ async function askGitHub($: UpdateHost, own: string): Promise<{ newer: string | 
 }
 
 /** The claude program: the one the person installed; without one, the one this very session runs in (the desktop app brings
- *  its own, and Windows knows where it is); else whichever Windows finds by its name. */
+ *  its own, and the system knows where it is); else whichever is found by its name. */
 async function claudeProgram($: UpdateHost, home: string): Promise<string> {
-  const theirs = `${home}/.local/bin/claude.exe`
-  if (home && (await $.fs.exists(theirs))) return theirs
+  for (const theirs of [`${home}/.local/bin/claude.exe`, `${home}/.local/bin/claude`]) if (home && (await $.fs.exists(theirs))) return theirs
   try {
-    const pid = (await $.process.hookEnv()).CLAUDE_PID ?? '', windows = slash((await $.env.get('SystemRoot')) ?? 'C:/Windows')
+    const pid = (await $.process.hookEnv()).CLAUDE_PID ?? ''
+    if (home.startsWith('/') && /^\d+$/.test(pid)) {
+      // (Linux says where a program is in /proc, a Mac in ps)
+      for (const argv of [['/usr/bin/readlink', `/proc/${pid}/exe`], ['/bin/ps', '-o', 'comm=', '-p', pid]]) {
+        const r = await $.process.run(argv, { timeoutMs: FIND_MS }).catch(() => null), at = r?.stdout.trim() ?? ''
+        if (r?.exitCode === 0 && /^\/[^\r\n]*\/claude$/.test(at)) return at
+      }
+      return 'claude'
+    }
+    const windows = slash((await $.env.get('SystemRoot')) ?? 'C:/Windows')
     if (/^\d+$/.test(pid)) {
       const r = await $.process.run([`${windows}/System32/WindowsPowerShell/v1.0/powershell.exe`, '-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${pid}).Path`], { timeoutMs: FIND_MS })
       const at = slash(r.stdout.trim())

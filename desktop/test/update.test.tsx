@@ -179,13 +179,13 @@ test('its row, pure: a short sentence and a button for every state; a page of th
 const CACHE = 'C:/u/.claude/plugins/cache/hungerbar/hungerbar'
 /** GitHub and this PC, played. `web`: what GitHub answers. `there`: the files there are. `run`: what a command says.
  *  `mine`: the program this session runs in, as Windows says it. */
-function pc(p: { root?: string; web?: () => unknown; there?: string[]; run?: (argv: readonly string[]) => number; mine?: string }) {
+function pc(p: { root?: string; web?: () => unknown; there?: string[]; run?: (argv: readonly string[]) => number; mine?: string; home?: string }) {
   const w = { asked: [] as unknown[][], runs: [] as (readonly string[])[], cwd: [] as unknown[], said: [] as string[], found: [] as string[] }
   const $ = {
     http: { fetch: async (...a: unknown[]) => { w.asked.push(a); return (p.web ?? (() => ({ status: 200, ok: true, text: '{"version":"1.9.2"}' })))() } },
-    env: { get: async (name: string) => (name === 'USERPROFILE' ? 'C:\\u' : undefined) },
+    env: { get: async (name: string) => (p.home ? (name === 'HOME' ? p.home : undefined) : name === 'USERPROFILE' ? 'C:\\u' : undefined) },
     fs: { exists: async (path: string) => (p.there ?? ['C:/u/.local/bin/claude.exe', `${CACHE}/1.9.2/.claude-plugin/plugin.json`]).includes(path) },
-    process: { hookEnv: async () => ({ CLAUDE_PID: '4242' }), run: async (argv: readonly string[], init: { cwd?: string }) => { if (/powershell/.test(argv[0]!)) { w.found.push(argv.at(-1)!); return { exitCode: p.mine ? 0 : 1, stdout: `${p.mine ?? ''}\r\n` } } w.runs.push(argv); w.cwd.push(init.cwd); return { exitCode: p.run ? p.run(argv) : 0, stdout: '' } } },
+    process: { hookEnv: async () => ({ CLAUDE_PID: '4242' }), run: async (argv: readonly string[], init: { cwd?: string }) => { if (/powershell|readlink|\/ps$/.test(argv[0]!)) { w.found.push(argv.at(-1)!); return { exitCode: p.mine ? 0 : 1, stdout: `${p.mine ?? ''}\r\n` } } w.runs.push(argv); w.cwd.push(init.cwd); return { exitCode: p.run ? p.run(argv) : 0, stdout: '' } } },
     plugin: { root: p.root ?? `${CACHE}/1.9.1` },
   } as unknown as UpdateHost
   resetUpdate()
@@ -261,6 +261,14 @@ test('it did not go in: the button says so and leads to the releases; nothing mo
   const own = 'C:/app/claude-code/2.1.358/claude.exe'
   expect(await got({ mine: own.replaceAll('/', '\\'), there: [new_] })).toEqual(['ready 1.9.2', 'ready 1.9.2', [own, own], undefined])
   for (const mine of ['C:\\node\\node.exe', 'claude.exe', 'C:\\a\\x.exe\r\nC:\\b\\claude.exe', '']) expect([mine, (await got({ mine, there: [new_] }))[2]]).toEqual([mine, ['claude', 'claude']])
+})
+
+test('Linux and a Mac: the person\'s own claude first, else the one this session runs in, as the system says it', async () => {
+  const got = async (p: Parameters<typeof pc>[0]) => { const w = pc({ home: '/home/u', ...p }); await w.press(); await w.press(); return [now(), w.runs.map((r) => r[0]), w.cwd[0]] }
+  const new_ = `${CACHE}/1.9.2/.claude-plugin/plugin.json`, own = '/opt/claude/claude'
+  expect(await got({ there: ['/home/u/.local/bin/claude', new_] })).toEqual(['ready 1.9.2', ['/home/u/.local/bin/claude', '/home/u/.local/bin/claude'], '/home/u'])
+  expect(await got({ mine: own, there: [new_] })).toEqual(['ready 1.9.2', [own, own], '/home/u'])
+  expect(await got({ mine: '/usr/bin/node', there: [new_] })).toEqual(['ready 1.9.2', ['claude', 'claude'], '/home/u'])
 })
 
 // ---------- in the menu ----------
