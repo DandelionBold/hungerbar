@@ -38,7 +38,7 @@ import { drawWarm as texDrawWarm, importTextures, loadTextures, packFacts, TEX0 
 import type { ImportResult, TexState } from './textures.ts'
 
 /** The mod's version (plugin.json's). */
-export const VERSION = '1.9.2'
+export const VERSION = '1.9.3'
 
 /** The panes the mod opens, by id: the Game Menu (/hb), Options (/hb options), the corner widget (the scoreboard).
  *  A Pane hook's matcher spells the id as a literal ('hb-menu'), so the validator can read it. */
@@ -282,7 +282,7 @@ export async function noticeToast($: EngineInterface, title: string, text: strin
 
 // ---------- the object ----------
 export type Deps = {
-  /** The mod's version, "1.9.2". */
+  /** The mod's version, "1.9.3". */
   version: string
   /** The pane ids (PANES). */
   panes: typeof PANES

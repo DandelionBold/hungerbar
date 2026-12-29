@@ -2,6 +2,15 @@
 
 What changed for users in each version. Versions before 1.0.0 were private builds; 1.0.0 is the first public release.
 
+## 1.9.3 (2026-12-29)
+
+Only the desktop app changed. The terminal Hungerbar is the same as in 1.9.0.
+
+- **Fixed: on Ubuntu, `Alt+E` did nothing until you opened `/hb` once.** Now your first message in a session is enough, in a new session too. This is the same on Windows, Linux and a Mac.
+- How: a session needs to know its own name to have the key, and on some computers Claude Code did not tell it. The mod now also reads the name from the end of the session's own file, where Claude Code keeps it. It takes only the name from there, and sends it nowhere.
+- A message you send from your phone does not give the key to a session that is not on the screen.
+- If you did the one step for GNOME before, you do not need to do it again.
+
 ## 1.9.2 (2026-12-28)
 
 Only the desktop app changed. The terminal Hungerbar is the same as in 1.9.0.

@@ -21,7 +21,7 @@ export function gameMenu(scale = 2, hover = 'Back to Game', o = {}) {
   b += K.button(d, x, y0, 204, 'Back to Game', st('Back to Game'))
   b += K.button(d, x, y0 + 24, 98, 'Inventory', st('Inventory')) + K.button(d, x + 106, y0 + 24, 98, 'Statistics', st('Statistics'))
   b += K.button(d, x, y0 + 48, 98, 'Options...', st('Options...')) + K.button(d, x + 106, y0 + 48, 98, 'Debug', st('Debug'))
-  b += K.text('Hungerbar 1.9.2', 2, H - 10, { defs: d, color: K.C.gray })
+  b += K.text('Hungerbar 1.9.3', 2, H - 10, { defs: d, color: K.C.gray })
   return doc(W, H, scale, d, b)
 }
 
@@ -651,7 +651,7 @@ export function statistics(scale = 2, tab = 'General', o = {}) {
 export function debug(scale = 2) {
   const W = 400, H = 150, d = new K.Defs('db')
   let b = `<rect width="${W}" height="${H}" fill="url(${K.texPattern(d, 'dirt', 0.45)})"/>`
-  const leftLines = ['Hungerbar 1.9.2 (desktop mod)', 'Redraws: 412 (last 3s ago)', '', 'Session: 62% left, resets 21:40', '  from usage limits, read 12s ago', 'Week: 93% left, resets SAT', '  from usage limits, read 12s ago', 'Context: 41% (412k / 1.0M)', '  from the transcript, 4s ago', 'Cache: warm, 3m50s left, hit 96%']
+  const leftLines = ['Hungerbar 1.9.3 (desktop mod)', 'Redraws: 412 (last 3s ago)', '', 'Session: 62% left, resets 21:40', '  from usage limits, read 12s ago', 'Week: 93% left, resets SAT', '  from usage limits, read 12s ago', 'Context: 41% (412k / 1.0M)', '  from the transcript, 4s ago', 'Cache: warm, 3m50s left, hit 96%']
   const rightLines = ['Model: Opus 5.5', 'Effort: high (set)', 'Plan: Max', '', 'Band: 760 x 192 px, 2x', 'Picture: 38,214 chars', 'Ground: world, day', 'Motion: lively']
   const line = (s, x, y, right) => {
     if (!s) return ''
