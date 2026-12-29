@@ -197,7 +197,7 @@ function look() {
 }
 
 // ---------- the key and the session ----------
-let key = '', called = '', read = '', toldFront = '';
+let key = '', called = '', read = '', toldFront = '', toldMine = false;
 const clean = (s) => `${s || ''}`.split(/\s+/).filter(Boolean).join(' ');
 /** The session's name in the title of Claude's window: "<name> - Claude", with any dash. */
 const sessionIn = (title) => { const m = /^(.*\S)\s+[\u2014\u2013-]\s+Claude$/.exec(title); return m ? clean(m[1]) : ''; };
@@ -212,9 +212,11 @@ function learn() {
 /** Another session came to the front, or this one did: its mod may then start a program of its own. */
 function said() {
     const s = seen.claude ? sessionIn(seen.title) : '';
-    if (!key || !s || s === toldFront) return;
-    toldFront = s;
+    // (a new session gets its name while it is in front: then it is this one's after all)
     const mine = s === called || s === read;
+    if (!key || !s || (s === toldFront && mine === toldMine)) return;
+    toldFront = s;
+    toldMine = mine;
     tell({ t: 'on', name: s, mine });
     spare(!mine);
 }
