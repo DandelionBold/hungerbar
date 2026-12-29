@@ -83,7 +83,9 @@ namespace HungerbarOverlay
                 // (chosen in the open menu, when the key is not held: whether it is free is known at once)
                 if (On && showing()) { if (Register()) UnregisterHotKey(own, Id); else if (!Ask(Holds)) Taken(); }
             }
-            told = Clean(session);
+            // (a new session gets its name while it is in front: whose the window is, is then said anew)
+            string called = Clean(session);
+            if (called != told) { told = called; last = ""; }
             if (seen == "") seen = Clean(before);
             if (On && frontHook == IntPtr.Zero) frontHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, onFront, 0, 0, 0);
             if (!On) { Unhook(ref frontHook); Unhook(ref nameHook); nameOf = 0; Loop.Stop(Say); Loop.Stop(Spare); return; }
