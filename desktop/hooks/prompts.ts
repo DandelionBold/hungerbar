@@ -45,6 +45,12 @@ export function isPersonsPrompt(e: Submitted, r: unknown): boolean {
   return PERSON_KINDS.includes(originOf(e))
 }
 
+/** Typed at this PC, in this session's own prompt box: so this session is the one on its screen. Every other origin may
+ *  come while the PC shows another session (a phone, Slack, a program). Pure. */
+export function isTypedHere(e: Submitted): boolean {
+  return originOf(e) === 'composer'
+}
+
 /** This session's count as kept: the app's count at the first look, and his prompts counted since. */
 export type PromptRec = { v: 1; base: number; mine: number }
 export const promptsKey = (session: string): string => `prompts@${session}`

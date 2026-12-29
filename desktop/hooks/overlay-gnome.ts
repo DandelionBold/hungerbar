@@ -79,6 +79,15 @@ export async function freshAddon($: RunHost): Promise<void> {
     // the one that is there goes on
   }
 }
+/** Was the step done on this PC? It asks nothing of GNOME, so it can say so before the menu's program ever ran. Never
+ *  throws. */
+export async function addonThere($: RunHost): Promise<boolean> {
+  try {
+    return systemName() === 'linux' && /GNOME/i.test((await $.env.get('XDG_CURRENT_DESKTOP')) ?? '') && (await $.fs.exists(`${await folder($)}/extension.js`))
+  } catch {
+    return false
+  }
+}
 /** The step done, or undone (`out`), and what to say of it in plain words. Never throws. */
 export async function addonStep($: RunHost, out: boolean): Promise<{ done: boolean; title: string; text: string }> {
   try {

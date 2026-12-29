@@ -25,7 +25,7 @@ import { changeWords, gameFolderHere, keyWords, LOOKS, overlayLook, overlayMore,
 import type { OverlaySection } from './overlay-pages.ts'
 import { GAME_MENU } from './overlay-game.ts'
 import { snowLine, snowLines } from './overlay-snow.ts'
-import { addonStep, freshAddon } from './overlay-gnome.ts'
+import { addonStep, addonThere, freshAddon } from './overlay-gnome.ts'
 import { endProgram, hearProgram, menuAddon, overlayBroken, overlayCan, overlayHere, overlayProgram, setAddon, setKeyInstead, setKeyTaken, setOverlayBroken, startProgram, systemName, tellProgram } from './overlay-run.ts'
 import type { OverlayLine } from './overlay-run.ts'
 import { screenPage } from './overlay-facts.ts'
@@ -84,7 +84,7 @@ let opening: Promise<boolean> | null = null
 let answer: ((shown: boolean) => void) | null = null
 /** How the last opening went, for /hb status all. */
 let words = 'not opened yet'
-export const overlayWords = (): string => (overlayBroken() ? `not used: ${overlayBroken()}` : `${words}; its key: ${!token || !keyIs ? 'not waited for here now' : holds ? `${keyIs}, for this session` : `${keyIs}, another session is in front`}`)
+export const overlayWords = (): string => (overlayBroken() ? `not used: ${overlayBroken()}` : `${words}; its key: ${!token || !keyIs ? `not waited for here now${called.told || called.seen ? '' : " (this session's name is not known yet)"}` : holds ? `${keyIs}, for this session` : `${keyIs}, another session is in front`}`)
 
 function later(work: () => Promise<unknown>): void {
   void work().catch(() => undefined)
@@ -106,7 +106,9 @@ export function resetOverlay(): void {
   opening = answer = null
   words = 'not opened yet'
   called = { told: '', seen: '' }
-  calledRead = holds = false
+  calledRead = holds = unnamed = false
+  nameAt = -Infinity
+  nameRead = null
   keySent = keyIs = ''
   startedAt = shortLives = 0
   starting = null
@@ -168,7 +170,7 @@ async function startUp($: EngineInterface): Promise<boolean> {
   }
   sent = new Map()
   lookKey = keySent = keyIs = ''
-  holds = false
+  holds = unnamed = false
   had = new Set()
   startedAt = await $.clock.now()
   const mine = token
@@ -414,9 +416,12 @@ async function save($: EngineInterface, o: Options, next: Options): Promise<bool
 // ---------- the menu's key ----------
 // One program is enough for all sessions: that of the session on the screen, which it knows by the name in the title of
 // Claude's window (tools/overlay/Key.cs). It says which session is there; the store carries that to the other sessions,
-// and the one that is called so starts its own program; the other one then ends by itself. So a session needs its name:
-// Claude Code says it with a prompt, and where it did not yet, the program reads it from the window while the person points
-// at this session's bar, or has the menu open. Without a name nothing is started, and /hb opens the menu as ever.
+// and the one that is called so starts its own program; the other one then ends by itself. So a session needs its name.
+// Claude Code says it to the hooks of a prompt and of a session's start; on some PCs those hooks do not run, so it is read
+// from the session's own file too, where Claude Code keeps it. A session with no name yet (a new one) starts its program
+// when the person is surely in it: they typed a prompt at this PC, or the pointer is on its bar. The program then reads
+// the name from the window, and the file has it a moment later. A prompt from a phone starts nothing without a name, and
+// with one the program itself looks whether this session is on the screen.
 /** In the store. name: the session on the screen. by: the session whose program waits for the key (null: none yet).
  *  taken: a key another program on this PC has (said once). */
 const SEAT_KEY = 'menu-key-v1'
@@ -427,6 +432,8 @@ let called: HbMenuName = { told: '', seen: '' }
 let calledRead = false
 /** The program says this session is the one on the screen. */
 let holds = false
+/** The person came to this session before it had a name: its program starts once it has one. */
+let unnamed = false
 /** The key's line as sent last, and the key in it. */
 let keySent = '', keyIs = ''
 let startedAt = 0, shortLives = 0
@@ -435,6 +442,42 @@ const SHORT_MS = 60_000, SHORT_MAX = 3
 /** Claude Code says what this session is called (its hooks' session_title). */
 export function noteTitle(title: unknown): void {
   if (typeof title === 'string' && title.trim()) called = { ...called, told: title.trim() }
+}
+/** Claude Code writes a session's name in the session's own file, again and again, so it always stands near the end. Only
+ *  this much of the end is read, and only the name is taken from it. */
+export const NAME_TAIL = 65_536
+const NAME_GAP_MS = 2_000
+let nameAt = -Infinity
+let nameRead: Promise<void> | null = null
+/** The last name in the end of a session's file; '' with none in it. Pure. */
+export function nameIn(end: string): string {
+  const lines = end.split('\n')
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i]!.startsWith('{"type":"custom-title"')) continue
+    try {
+      const { customTitle } = JSON.parse(lines[i]!) as { customTitle?: unknown }
+      if (typeof customTitle === 'string') return customTitle.trim()
+    } catch {
+      // (half written: the one before it)
+    }
+  }
+  return ''
+}
+/** The name as the session's file has it now; at most once in NAME_GAP_MS. Never throws. */
+function readName($: EngineInterface): Promise<void> {
+  return (nameRead ??= (async () => {
+    try {
+      const now = await $.clock.now()
+      if (now - nameAt < NAME_GAP_MS) return
+      nameAt = now
+      const { transcriptPath } = await $.session.info()
+      if (!transcriptPath) return
+      const { size } = await $.fs.stat(transcriptPath)
+      noteTitle(nameIn(await $.fs.read(transcriptPath, { offset: Math.max(0, size - NAME_TAIL), length: NAME_TAIL })))
+    } catch {
+      // (a new session has no file yet)
+    }
+  })().finally(() => { nameRead = null }))
 }
 async function names($: EngineInterface): Promise<HbMenuName> {
   if (!calledRead) {
@@ -483,6 +526,8 @@ async function sendKey($: EngineInterface, key: string, here = false): Promise<v
 export async function tickKey($: EngineInterface): Promise<void> {
   try {
     const key = await keyWanted($)
+    // (its name can come late, and change)
+    if (key && (token ? !holds : unnamed)) await readName($)
     if (token) {
       if (key || keyIs) await sendKey($, key)
       if (!key && !isOpen && !opening && keySent) endOverlay($)
@@ -491,6 +536,10 @@ export async function tickKey($: EngineInterface): Promise<void> {
     if (!key) return
     const seat = await readSeat($), { told, seen } = await names($)
     setKeyTaken(seat?.taken ?? null)
+    if (unnamed && (told || seen)) {
+      if (await running($)) await sendKey($, key)
+      return
+    }
     if (!seat?.name || (seat.name !== told && seat.name !== seen)) return
     if (seat.by !== null && seat.by !== (await $.session.id())) return
     if (await running($)) await sendKey($, key)
@@ -498,21 +547,29 @@ export async function tickKey($: EngineInterface): Promise<void> {
     // the next one does it
   }
 }
-/** The person is at this session: its bar came to the screen, or (`sure`) they sent a prompt or the pointer is on its bar.
- *  Its program is started if there is none; a wrong guess costs nothing, the program looks at the window itself. `sure`
- *  counts where two sessions have one name, and (the pointer only) where this one's is not known yet. Never throws. */
-export function atSession($: EngineInterface, sure: boolean): void {
+/** How the person came to this session. here: surely in it, at this PC (they typed a prompt, or the pointer is on its bar).
+ *  bar: its bar came to the screen. far: a prompt that was not typed at this PC, which may show another session now. */
+export type Came = 'here' | 'bar' | 'far'
+/** The person came to this session: its program is started if there is none. A wrong guess costs nothing: the program looks
+ *  at the window itself, and only the session on the screen gets the key. A Mac's program cannot read which session the
+ *  window shows, so there this one's bar on the screen says it, and a prompt from afar does nothing. Never throws. */
+export function atSession($: EngineInterface, how: Came): void {
   if (token && holds) return
   later(async () => {
     const key = await keyWanted($)
-    if (!key) return
-    if (!token) {
-      const { told, seen } = await names($)
-      if (!sure && !told && !seen) return
-      if (!(await running($))) return
+    const mac = systemName() === 'macos'
+    if (!key || (mac && how === 'far')) return
+    await readName($)
+    const { told, seen } = await names($), known = !!told || !!seen
+    // (on GNOME a program with no name gets the key only where no session on the screen has a program of its own)
+    if (!token && !known && how !== 'here' && !(how === 'bar' && (await addonThere($)))) {
+      unnamed = true
+      return
     }
-    // (a Mac's program cannot read which session the window shows: this one's bar on the screen says it)
-    await sendKey($, key, sure || systemName() === 'macos')
+    if (!(await running($))) return
+    // (of two sessions with no name yet, the one that asked last has the key)
+    if (!known) keySent = ''
+    await sendKey($, key, how === 'here' || mac)
   })
 }
 
