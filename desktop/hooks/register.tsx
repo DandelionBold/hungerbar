@@ -13,7 +13,7 @@ import { applyDemo, demoNamed, DEMOS, newYearTime } from './demo.ts'
 import { cacheOf, depsOf, followOptions, getUserConfig, importFrom, notes, openPane, PANES, readOptions, refresh, saveOptions, setUserConfig, VERSION } from './deps.ts'
 import { actAfter, moveAfter, GREET_AFTER_MS } from './events.ts'
 import { placesOf } from './places.ts'
-import { countPrompt, isPersonsPrompt, notePromptSeen, promptWords } from './prompts.ts'
+import { countPrompt, isPersonsPrompt, isTypedHere, notePromptSeen, promptWords } from './prompts.ts'
 import { below, clockMs, hookIn, hookOut, keepSpeed, noteCaught, noteStart, noteStartPart, speedWords } from './speed.ts'
 import { followHouseDefault, houseWithInventory, loadInv, startInv, worldOf, worldsLine } from './inventory.ts'
 import { noteAct } from './steve.ts'
@@ -721,6 +721,8 @@ export const register: Register = (on, options) => {
     if (his) {
       later(() => onPrompt($, typeof e.turnId === 'string' && e.turnId !== ''))
       layerBack($)
+      // (a prompt can come from a phone, while this PC's window shows another session)
+      if (armed) atSession($, isTypedHere(e) ? 'here' : 'far')
     }
     return hookOut(t, 'prompt.submit', r)
   }).catch(($, e, next) => (noteCaught('prompt.submit', next.error), next(e)))
@@ -747,8 +749,6 @@ export const register: Register = (on, options) => {
     const r = await below(t, next(e))
     later(() => noteMode($, e))
     noteTitle((e as { session_title?: unknown }).session_title)
-    // (sure only with the name said: a prompt can come from a phone, while this PC's window shows another session)
-    if (armed) atSession($, !!(e as { session_title?: unknown }).session_title)
     return hookOut(t, 'classic.UserPromptSubmit', r)
   }).catch(($, e, next) => (noteCaught('classic.UserPromptSubmit', next.error), next(e)))
 
@@ -866,7 +866,7 @@ export const register: Register = (on, options) => {
       await notePointer($, e.data)
       // (its bar came to the screen, or the pointer is on it: this session's menu is the one the key opens)
       const d = (e.data ?? {}) as { born?: unknown; hover?: unknown; press?: unknown }
-      if (armed) atSession($, d.born !== true && (typeof d.hover === 'string' || typeof d.press === 'string'))
+      if (armed) atSession($, d.born !== true && (typeof d.hover === 'string' || typeof d.press === 'string') ? 'here' : 'bar')
     }
     return hookOut(t, 'ui.message pointer', r)
   }).catch(($, e, next) => (noteCaught('ui.message pointer', next.error), next(e)))
