@@ -1,155 +1,28 @@
 // claude plugin test desktop: the menu over the window (hooks/overlay.ts), its program played by this test: what it is
 // told, what a press, a slider and Reset everything make of the options, that it goes before a question of Claude's, and
 // that the panes open wherever it cannot run. The program itself (tools/overlay, C#) is not run here.
-import { expect, mock, test } from 'claude-code/testing'
+// The played program is overlay-world.ts; the menu's key has its own file (overlay-key.test.tsx).
+import { expect, test } from 'claude-code/testing'
 import type { Mounted } from 'claude-code/testing'
 import { gameFolder } from '../hooks/screens/options-pane.tsx'
 import type { Engine } from 'claude-code/testing'
-import type { On } from 'claude-code'
 
 import * as K from '../hooks/look/kit.js'
 import { gamePageLayout } from '../hooks/look/screens.js'
 import { daysOpen, defaultsFrom, OPTION_KEYS, rowOf, setOption } from '../hooks/options.ts'
 import type { Options } from '../hooks/options.ts'
-import { LOOKS, lookNow, OPTIONS_AT, OVERLAY_PAGES, OVERLAY_PICTURES, OVERLAY_SPRITES, overlayLook, overlayMore, overlaySections } from '../hooks/overlay-pages.ts'
+import { LOOKS, lookNow, OPTIONS_AT, OVERLAY_PAGES, overlayLook, overlayMore, overlaySections, OVERLAY_PICTURES, OVERLAY_SPRITES } from '../hooks/overlay-pages.ts'
 import { creditsText, LINKS, rollLines } from '../hooks/credits.ts'
 import { GAME_MENU } from '../hooks/overlay-game.ts'
 import { hudSvg } from '../hooks/look/hud.js'
 import { lookOptions } from '../hooks/options.ts'
-import { bagRows, houseRows, SCREEN_PAGES, screenOf } from '../hooks/overlay-screens.ts'
+import { bagRows, houseRows, screenOf, SCREEN_PAGES } from '../hooks/overlay-screens.ts'
 import { hotbarPlan, isItem, steveOrder } from '../hooks/look/items.js'
 import { PRESETS } from '../hooks/screens/house-design.ts'
-import type { OverlaySection } from '../hooks/overlay-pages.ts'
 import { ADDON, addonFiles, listWith, shellVersion } from '../hooks/overlay-gnome.ts'
 import { compileArgv, macArgv, OVERLAY_SOURCES, takeLines } from '../hooks/overlay-run.ts'
-
-const NOW = Date.UTC(2026, 11, 26, 12, 0, 0)
-const HOME = 'C:/u'
-const DIR = `${HOME}/AppData/Local/hungerbar/overlay/`
-
-type Line = Record<string, unknown> & { t: string }
-/** The played program: `mode` says how this PC and the program behave. */
-type Mode = { platform?: string; has?: readonly string[]; answers?: Record<string, string>; reader?: true; waiting?: true; noCompiler?: true; refuses?: true; blocked?: true; fails?: string; silent?: true; eyes?: 'start' | 'opening'; desktop?: string }
-type World = {
-  store: Map<string, unknown>; files: Map<string, string>; opened: string[]; seats: object[]; runs: (readonly string[])[]; started: (readonly string[])[]; ended: number
-  got: Line[]; notices: string[]; clock: ReturnType<typeof mock.clock>; mode: Mode
-  say: (m: object) => void; exit: () => void
-}
-function engine(on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): World {
-  const pieces: object[] = []
-  let wake: (() => void) | null = null
-  const put = (p: object) => { pieces.push(p); wake?.() }
-  const w: World = {
-    store: new Map(Object.entries(seed)), files: new Map(), opened: [], seats: [], runs: [], started: [], ended: 0, got: [], notices: [], clock: mock.clock(on, { now: NOW }), mode,
-    say: (m) => put({ stream: 'stdout', text: `${JSON.stringify(m)}\n` }), exit: () => put({ exit: { code: 0, signal: null } }),
-  }
-  on('store.get', (_, e) => ({ value: w.store.get(e.key) }))
-  on('store.set', (_, e) => { w.store.set(e.key, JSON.parse(JSON.stringify(e.value))); return { value: undefined } })
-  on('store.delete', (_, e) => { w.store.delete(e.key); return { value: undefined } })
-  on('store.keys', () => ({ value: [...w.store.keys()] }))
-  mock.env(on, { ...(mode.platform && mode.platform !== 'windows' ? { HOME } : {}), ...(mode.desktop ? { XDG_CURRENT_DESKTOP: mode.desktop } : {}), USERPROFILE: HOME, LOCALAPPDATA: `${HOME}/AppData/Local`, SystemRoot: 'C:\\Windows' })
-  on('state.set', async (_, e, next) => {
-    const s = e as unknown as { key?: string; value?: { value?: { toasts?: { title: string }[] } } }
-    if (s.key === 'events') for (const t of s.value?.value?.toasts ?? []) w.notices.push(t.title)
-    return next(e)
-  })
-  on('session.info', () => ({ value: { transcriptPath: '', platform: mode.platform ?? 'windows', isHosted: false, isWorkspaceRemote: false, isScreenReader: mode.reader === true, state: mode.waiting ? { status: 'waiting', waitingFor: 'permission prompt' } : { status: 'idle' } } as never }))
-  on('session.usage', () => ({ value: { startedAt: NOW - 600_000, context: { percent: 41, tokens: 82_000, window: 200_000 }, rateLimits: [], cost: { usd: 1 } } as never }))
-  on('session.model', () => ({ value: 'claude-opus-4-1' }))
-  on('session.turns', () => ({ value: 3 }))
-  on('session.id', () => ({ value: 'over-1' }))
-  on('classic.UserPromptSubmit', () => ({}) as never)
-  on('classic.SessionStart', () => ({}) as never)
-  on('session.cwd', () => ({ value: 'C:/work' }))
-  on('session.version', () => ({ value: { version: '2.1.358' } as never }))
-  on('settings.read', () => ({ value: {} as never }))
-  on('agent.list', () => ({ value: [] as never }))
-  const path = (p: unknown) => String(p).split('\\').join('/')
-  on('fs.read', (_, e) => {
-    if (/\/tools\/(overlay|menu)\/[A-Za-z.]+$/.test(path(e.path))) return { value: `source of ${path(e.path).split('/').pop()}` } as never
-    throw new Error('ENOENT')
-  })
-  on('fs.exists', (_, e) => ({ value: /csc\.exe$/.test(path(e.path)) ? !mode.noCompiler : w.files.has(path(e.path)) || mode.has?.some((h) => path(e.path).replace(/^[A-Z]:/i, '') === h) === true }))
-  on('fs.write', (_, e) => { w.files.set(path(e.path), 'x'); return { value: undefined } as never })
-  on('fs.remove', (_, e) => {
-    const at = path(e.path)
-    if (!w.files.delete(at)) w.files.forEach((_t, f) => { if (f.startsWith(`${at}/`)) throw new Error('ENOTEMPTY') })
-    return { value: undefined } as never
-  })
-  on('fs.rename', (_, e) => {
-    const { from, to } = e as unknown as { from: string; to: string }
-    w.files.delete(path(from))
-    w.files.set(path(to), 'exe')
-    return { value: undefined }
-  })
-  on('fs.stat', () => { throw new Error('ENOENT') })
-  on('fs.list', () => { throw new Error('ENOENT') })
-  on('process.run', (_, e) => {
-    const argv = (e as unknown as { argv: readonly string[] }).argv
-    const said = mode.answers?.[argv.slice(0, 2).join(' ')]
-    if (said !== undefined) { w.runs.push(argv); return { value: { exitCode: 0, stdout: said, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never } }
-    if (!/csc\.exe$/.test(argv[0] ?? '')) return { value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never }
-    w.runs.push(argv)
-    return { value: { exitCode: mode.refuses ? 1 : 0, stdout: mode.refuses ? 'error CS0016: access denied' : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } as never }
-  })
-  on('process.open', (_, e) => {
-    if (mode.blocked) throw new Error('blocked by the administrator')
-    w.started.push(e.argv)
-    pieces.length = 0 // (what an ended one had left to say is not this one's)
-    if (mode.eyes === 'start') w.say({ t: 'eyes', kind: 'none', addon: true })
-    return { value: { pid: 4242 } } as never
-  })
-  on('process.send', (_, e) => {
-    for (const l of e.text.split('\n').filter(Boolean)) {
-      const m = JSON.parse(l) as Line
-      w.got.push(m)
-      if (m.t === 'open' && mode.eyes === 'opening') w.say({ t: 'eyes', kind: 'none', addon: true })
-      if (m.t === 'open' && !mode.silent) w.say(mode.fails ? { t: 'fail', why: mode.fails } : { t: 'shown', ms: 20, sinceStart: 200 })
-      if (m.t === 'close') w.say({ t: 'closed', why: 'mod' })
-    }
-    return { value: undefined }
-  })
-  on('process.read', async () => {
-    while (!pieces.length) await new Promise<void>((r) => { wake = r })
-    return { value: pieces.shift() } as never
-  })
-  on('process.close', () => { w.ended++; w.exit(); return { value: undefined } })
-  on('command.register', () => ({ value: { command: 'hb' } as never }))
-  on('command.list', () => ({ value: [] as never }))
-  on('tool.list', () => ({ value: [] }))
-  on('ui.status', () => ({ value: undefined }))
-  on('ui.log', () => ({ value: undefined }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.open', (_, e) => { w.opened.push(e.id); w.seats.push({ id: e.id, ...(e.focus ? { focus: true } : {}), ...(e.closeOnEscape ? { closeOnEscape: true } : {}), ...(e.placement ? { placement: e.placement } : {}) }); return { value: { isPlaced: true } } })
-  on('ui.panes', () => ({ value: [] as never }))
-  on('ui.close', () => ({ value: undefined }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.attach', (_, e) => ({ clientId: e.clientId }))
-  on('session.end', () => ({}) as never)
-  on('session.state', (_, e) => ({ status: e.status }))
-  on('classic.PermissionRequest', () => ({}) as never)
-  on('tool.call', () => ({ result: 'ok' }) as never)
-  on('command.run', () => ({}))
-  return w
-}
-async function hb($: Engine, args: string): Promise<string> {
-  const r = await $.command.run({ command: 'hb', args, origin: 'user', presentation: 'text' } as unknown as Parameters<Engine['command']['run']>[0])
-  return r.text ?? ''
-}
-async function started($: Engine, on: On, mode: Mode = {}, seed: Record<string, unknown> = {}): Promise<World> {
-  const w = engine(on, mode, seed)
-  await $.session.start({ cwd: 'C:/work', surface: 'desktop', isInteractive: true })
-  await hb($, 'status')
-  await w.clock.settle()
-  return w
-}
-const kept = (w: World) => (w.store.get('options-v1') ?? {}) as Partial<Options>
-const lastPage = (w: World, id: string) => w.got.filter((m) => m.t === 'section' && m.id === id).at(-1) as unknown as OverlaySection
-const row = (s: OverlaySection, id: string) => s.rows.find((r) => r.id === id)!
-const value = (s: OverlaySection, id: string) => { const r = row(s, id); return r.values![r.at!] }
-const last = (w: World) => w.got.filter((m) => m.t === 'last').at(-1) as unknown as { text: string; undo: boolean }
-const opens = (w: World) => w.got.filter((m) => m.t === 'open').map((m) => m.page)
-const closes = (w: World) => w.got.filter((m) => m.t === 'close').length
+import { closes, DIR, GJS_HERE, GNOME_HERE, hb, kept, last, lastPage, MAC_HERE, NOW, opens, row, started, value } from './overlay-world.ts'
+import type { Mode, World } from './overlay-world.ts'
 
 test('the pages, pure: every option is on a page once, under a plain name with one short sentence, with the option\'s own values', () => {
   const o = defaultsFrom({}), facts = { pack: false, probeToolRow: false, overlay: true }
@@ -608,8 +481,6 @@ test('Open this menu: beside the chat opens the panes and starts nothing; the pa
 })
 
 // ---------- the other systems' own programs ----------
-const GJS_HERE: Mode = { platform: 'linux', has: ['/usr/bin/gjs'] }
-const MAC_HERE: Mode = { platform: 'macos', answers: { '/usr/bin/xcode-select -p': '/Library/Developer/CommandLineTools\n', '/usr/bin/clang -fobjc-arc': '' } }
 const ends = (argv: readonly string[]) => argv.map((a) => a.split('\\').join('/').replace(/^.*\/tools\//, 'tools/').replace(/^.*\/overlay\/[0-9a-f]{16}\//, 'made/'))
 test('Linux: the menu over the window is run by the desktop\'s own JavaScript, nothing made', async ($, on) => {
   const w = await started($, on, GJS_HERE)
@@ -662,7 +533,6 @@ for (const [when, eyes] of [['as the program starts', 'start'], ['while the menu
     expect(opens(w).length).toBe(1)
   })
 }
-const GNOME_HERE: Mode = { ...GJS_HERE, desktop: 'ubuntu:GNOME', answers: { 'gnome-shell --version': 'GNOME Shell 50.1\n', 'gsettings get': `['ding@rastersoft.com', '${ADDON}']\n`, 'gsettings set': '' } }
 const addonHere = (w: World) => [...w.files.keys()].filter((f) => f.includes(ADDON)).map((f) => f.split('/').pop()).sort()
 const listNow = (w: World) => w.runs.filter((r) => r[1] === 'set').map((r) => r.at(-1))
 test('GNOME: once it is in, its button says Remove, the menu asks first, and a press takes it all out', async ($, on) => {
@@ -806,163 +676,3 @@ test('the model\'s own /hb never opens a menu over the window', async ($, on) =>
   expect(w.opened).toEqual(['hb-menu'])
 })
 
-// ---------- the menu's key ----------
-const keys = (w: World) => w.got.filter((m) => m.t === 'key')
-const seat = (w: World) => w.store.get('menu-key-v1') as { name: string; by: string | null; taken?: string } | undefined
-/** The person sends a prompt in this session, and Claude Code says what the session is called. */
-async function prompt($: Engine, w: World, title?: string): Promise<void> {
-  await $.classic.UserPromptSubmit({ prompt: 'hello', ...(title ? { session_title: title } : {}) } as never)
-  await w.clock.settle()
-}
-const TICK = 5_100
-
-test('the menu\'s key: a prompt starts the program without /hb, told the key and the session\'s name; the key opens the Game Menu, and closes it', async ($, on) => {
-  const w = await started($, on)
-  expect(w.started).toEqual([])
-  // without a name nothing is started: the program could not know this session on the screen
-  await prompt($, w)
-  expect(w.started).toEqual([])
-  await prompt($, w, 'My session')
-  expect([w.runs.length, w.started.length]).toEqual([1, 1])
-  // (no pictures and no pages before the menu is opened)
-  expect(w.got).toEqual([{ t: 'key', key: 'alt+e', name: 'My session', seen: '', here: true }] as never)
-  w.say({ t: 'on', name: 'My session', mine: true })
-  await w.clock.settle()
-  expect(seat(w)).toEqual({ name: 'My session', by: 'over-1' })
-  w.say({ t: 'key' })
-  await w.clock.settle()
-  expect([opens(w), w.opened, w.started.length]).toEqual([['menu'], [], 1])
-  w.say({ t: 'key' })
-  await w.clock.settle()
-  expect(closes(w)).toBe(1)
-  // nothing is said twice, and it stays there: no rest ends it
-  await prompt($, w, 'My session')
-  await w.clock.advance(TICK * 3)
-  expect([keys(w).length, w.started.length, w.ended]).toEqual([1, 1, 0])
-  expect(await hb($, 'status all')).toContain('its key: alt+e, for this session')
-})
-
-test('the menu\'s key goes with the session on the screen: another\'s name is passed on, and the session called so starts its own program', async ($, on) => {
-  const w = await started($, on, {}, { 'menu-key-v1': { name: 'Another', by: null } })
-  await $.classic.SessionStart({ source: 'resume', session_title: 'My session' } as never)
-  await w.clock.advance(TICK)
-  expect(w.started).toEqual([])
-  // the program of the session that was there says this one's name
-  w.store.set('menu-key-v1', { name: 'My session', by: null })
-  await w.clock.advance(TICK)
-  expect([w.started.length, keys(w).at(-1)!.name]).toEqual([1, 'My session'])
-  w.say({ t: 'on', name: 'My session', mine: true })
-  w.say({ t: 'on', name: 'Third', mine: false })
-  await w.clock.settle()
-  expect(seat(w)).toEqual({ name: 'Third', by: null })
-  // it ends by itself, once the third has its own; nothing is opened, and it is not started again
-  w.store.set('menu-key-v1', { name: 'Third', by: 'over-3' })
-  w.exit()
-  await w.clock.advance(TICK * 2)
-  expect([w.started.length, w.opened]).toEqual([1, []])
-  // two sessions of one name: the one whose program has the key keeps it
-  w.store.set('menu-key-v1', { name: 'My session', by: 'over-9' })
-  await w.clock.advance(TICK)
-  expect(w.started.length).toBe(1)
-})
-
-test('the menu\'s key taken by another program: one toast, the row says so, another key takes its place at once; free again, the row is as before', async ($, on) => {
-  const w = await started($, on)
-  await prompt($, w, 'My session')
-  // (the program says so only once it was told the key)
-  for (let i = 0; i < 40 && !keys(w).length; i++) await w.clock.settle()
-  w.say({ t: 'taken', key: 'alt+e' })
-  w.say({ t: 'taken', key: 'alt+e' })
-  await w.clock.settle()
-  expect([w.notices, seat(w)!.taken]).toEqual([['Alt+E is taken'], 'alt+e'])
-  await hb($, 'options')
-  const key = () => row(lastPage(w, 'more'), 'menuKey')
-  expect([value(lastPage(w, 'more'), 'menuKey'), key().say]).toEqual(['Alt+E (taken)', 'Another program has this key: pick another one'])
-  const label = gamePageLayout('controls', defaultsFrom({}), { overlay: true, keyTaken: 'alt+e' }).buttons.find((b) => b.id === 'menuKey')!.label
-  expect(label).toBe('Open Menu: Alt+E (taken)')
-  // the next is taken too: said in the open menu; the one after it is free
-  w.say({ t: 'set', id: 'menuKey', i: 1 })
-  await w.clock.settle()
-  expect([kept(w).menuKey, keys(w).at(-1)!.key, value(lastPage(w, 'more'), 'menuKey')]).toEqual(['alt+m', 'alt+m', 'Alt+M'])
-  w.say({ t: 'taken', key: 'alt+m' })
-  await w.clock.settle()
-  expect([w.got.filter((m) => m.t === 'toast').map((m) => m.title), value(lastPage(w, 'more'), 'menuKey')]).toEqual([['Alt+M is taken'], 'Alt+M (taken)'])
-  w.say({ t: 'set', id: 'menuKey', i: 3 })
-  await w.clock.settle()
-  expect([keys(w).at(-1)!.key, value(lastPage(w, 'more'), 'menuKey'), key().say]).toEqual(['ctrl+shift+h', 'Ctrl+Shift+H', 'Opens and closes this menu, only while Claude is in front'])
-  w.say({ t: 'taken', key: 'ctrl+shift+h' })
-  w.say({ t: 'free', key: 'ctrl+shift+h' })
-  await w.clock.settle()
-  expect(seat(w)!.taken).toBe(undefined)
-})
-
-test('the menu\'s key Off: the program is told, and ends with the menu; then only /hb starts it', async ($, on) => {
-  const w = await started($, on)
-  await prompt($, w, 'My session')
-  await hb($, 'options')
-  w.say({ t: 'set', id: 'menuKey', i: 4 })
-  await w.clock.settle()
-  expect([kept(w).menuKey, keys(w).at(-1)!.key, w.ended]).toEqual(['off', '', 0])
-  w.say({ t: 'closed', why: 'esc' })
-  await w.clock.settle()
-  expect(w.ended).toBe(1)
-  await prompt($, w, 'My session')
-  await w.clock.advance(TICK)
-  expect(w.started.length).toBe(1)
-  await hb($, '')
-  expect([w.started.length, opens(w).length, keys(w).length]).toEqual([2, 2, 2])
-})
-
-for (const [why, mode, seed] of [
-  ['a Mac with no compiler', { platform: 'macos' }, {}], ['a Linux with no gjs', { platform: 'linux' }, {}], ['a screen reader', { reader: true }, {}], ['the menu beside the chat', {}, { menus: 'chat' }], ['Off', {}, { menuKey: 'off' }],
-] as const satisfies readonly (readonly [string, Mode, object])[]) {
-  test(`no program is started for the menu\'s key: ${why}`, async ($, on) => {
-    const w = await started($, on, mode, { 'options-v1': { ...defaultsFrom({}), v: 3, ...seed }, 'menu-key-v1': { name: 'My session', by: null } })
-    await prompt($, w, 'My session')
-    await w.clock.advance(TICK * 2)
-    expect([w.runs, w.started]).toEqual([[], []])
-  })
-}
-
-test('the menu\'s key while Claude waits for an answer opens nothing; a program that cannot be made is tried once; one that ends at once, three times', async ($, on) => {
-  const w = await started($, on)
-  await prompt($, w, 'My session')
-  w.mode.waiting = true
-  w.say({ t: 'key' })
-  await w.clock.settle()
-  expect([opens(w), w.opened]).toEqual([[], []])
-  delete w.mode.waiting
-  // (one that says another session's has the key ends by itself: no failure)
-  for (let i = 0; i < 4; i++) { w.store.set('menu-key-v1', { name: 'My session', by: null }); w.say({ t: 'spare' }); await w.clock.settle(); w.exit(); await w.clock.settle(); await w.clock.advance(TICK) }
-  expect(w.started.length).toBe(5)
-  for (let i = 0; i < 6; i++) { w.store.set('menu-key-v1', { name: 'My session', by: null }); w.exit(); await w.clock.settle(); await w.clock.advance(TICK) }
-  expect(w.started.length).toBe(7)
-})
-
-test('the menu\'s key where the program cannot be made: tried once, and nothing is said', async ($, on) => {
-  const w = await started($, on, { refuses: true })
-  await prompt($, w, 'My session')
-  await prompt($, w, 'My session')
-  await w.clock.advance(TICK)
-  expect([w.runs.length, w.started.length, w.notices, w.opened]).toEqual([1, 0, [], []])
-})
-
-test('the pointer on the bar says the person is here: the program reads the name from the window, and it is kept', async ($, on) => {
-  const w = await started($, on)
-  const desk = await $.ui.mount({ plugin: 'hungerbar', component: 'AbovePrompt', requestId: 'band', surface: 'desktop', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 3, bodyColumns: 100, scroll: { offset: 0, bodyRows: 3 }, view: {} } })
-  const ptr = (more: object) => desk.post({ hover: null, i: 'a', cols: 90, rows: 1, ...more }, { in: 'hb-pointer' })
-  await ptr({ born: true })
-  await w.clock.settle()
-  expect(w.started).toEqual([])
-  await ptr({ hover: 'hearts' })
-  await w.clock.settle()
-  expect(w.got).toEqual([{ t: 'key', key: 'alt+e', name: '', seen: '', here: true }] as never)
-  w.say({ t: 'name', name: 'From the window' })
-  w.say({ t: 'on', name: 'From the window', mine: true })
-  await w.clock.settle()
-  expect(seat(w)).toEqual({ name: 'From the window', by: 'over-1' })
-  // the program gone: started again with that name
-  w.exit()
-  await w.clock.advance(TICK)
-  expect([w.started.length, keys(w).at(-1)!.seen]).toEqual([2, 'From the window'])
-})
